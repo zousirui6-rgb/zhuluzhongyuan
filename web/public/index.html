@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f4ecdd" />
+<title>逐鹿中原 · 三国运筹</title>
+<link rel="stylesheet" href="/style.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%AF%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+
+<!-- ======================= 首页 ======================= -->
+<div id="home" class="zl-screen">
+  <header class="zl-brand">
+    <div class="zl-brand-mark" aria-hidden="true">逐</div>
+    <div class="zl-brand-text">
+      <h1>逐鹿中原</h1>
+      <p>三国 · 聚会 · 运筹 ｜ 3–6 人 ｜ 一局 40 分钟</p>
+    </div>
+  </header>
+
+  <main class="zl-home-grid">
+    <section class="zl-panel zl-create">
+      <h2><span aria-hidden="true">🏯</span> 开一桌</h2>
+      <p class="zl-sub">报上名号，把房间号发给朋友，等人齐就开战。</p>
+
+      <label class="zl-field">
+        <span>你的名号</span>
+        <input id="nickInput" type="text" maxlength="16" placeholder="例如：阿飞" autocomplete="nickname" />
+      </label>
+
+      <label class="zl-field">
+        <span>房间名</span>
+        <input id="roomNameInput" type="text" maxlength="20" placeholder="留空就用你的名号" />
+      </label>
+
+      <fieldset class="zl-trigger">
+        <legend>终局触发值（占几座州郡结束）</legend>
+        <div class="zl-trigger-opts">
+          <label class="zl-trigger-num">
+            <input id="triggerInput" type="number" min="4" max="24" step="1" value="7" inputmode="numeric" />
+            <span>座</span>
+          </label>
+          <span class="zl-trigger-presets">
+            <button type="button" class="zl-btn zl-btn-mini" data-trigger="6">6</button>
+            <button type="button" class="zl-btn zl-btn-mini" data-trigger="8">8</button>
+            <button type="button" class="zl-btn zl-btn-mini" data-trigger="10">10</button>
+          </span>
+        </div>
+        <p class="zl-trigger-hint">与人数无关，按想玩的时长自由定：短局 6，标准 7–8，长局 10+。</p>
+      </fieldset>
+
+      <fieldset class="zl-trigger zl-hero-toggle">
+        <legend>主公技（可选）</legend>
+        <label class="zl-check">
+          <input id="heroesInput" type="checkbox" />
+          <span>开启后每人随机获得一个主公技，花粮草发动、每局限次</span>
+        </label>
+        <p class="zl-trigger-hint">8 个技能强度已对齐，不会让运气成分变大；建议熟练后再开。</p>
+      </fieldset>
+
+      <button class="zl-btn zl-btn-primary zl-btn-lg" id="createBtn" type="button">建立房间</button>
+    </section>
+
+    <section class="zl-panel zl-join">
+      <h2><span aria-hidden="true">🎴</span> 入一局</h2>
+      <p class="zl-sub">报上名号，拿到 6 位房间号就能坐下。</p>
+      <label class="zl-field">
+        <span>你的名号</span>
+        <input id="nickInputJoin" type="text" maxlength="16" placeholder="例如：阿飞" autocomplete="nickname" />
+      </label>
+      <label class="zl-field">
+        <span>房间号</span>
+        <input id="codeInput" class="zl-code-input" type="text" maxlength="6" inputmode="latin"
+               autocapitalize="characters" spellcheck="false" placeholder="ABCDEF" />
+      </label>
+      <button class="zl-btn zl-btn-ghost zl-btn-lg" id="joinBtn" type="button">加入房间</button>
+
+      <div class="zl-rules" id="rulesBox">
+        <h3>十条要诀</h3>
+        <ol>
+          <li>出牌留在<b>面前区</b>，起事时才弃掉——出牌是攒兵，起事是用兵。</li>
+          <li>同<b>势力</b>同<b>类型</b>才能自然连锁；武 +1 粮，文/谋 各 +1 道计谋卡。</li>
+          <li>连出 3 张自然连锁 = <b>完美连锁</b>，得 1 个神器。</li>
+          <li>不匹配可花 <b>2 粮</b>强连锁，但那一段无奖励、不算完美。</li>
+          <li>正常出完牌当回合<b>不能起事</b>；想压进一回合，花 2 粮「连锁起事」。</li>
+          <li>起事缺 1 个条件，弃 1 个<b>神器</b>顶替；参战的牌由你点，不必全押。</li>
+          <li>计谋<b>不占行动</b>，回合内随时打。</li>
+          <li>回合结束手牌<b>补/弃到 3 张</b>，回合开始不摸牌。</li>
+          <li>每个大轮前重排先后手：粮多先、地盘少先、面前牌少先、计谋少先。</li>
+          <li>有人州郡数达触发值，打完本大轮<b>再战最后一轮</b>（追分），然后<b>分值总和</b>最高者称王。</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="zl-panel zl-rooms">
+      <div class="zl-rooms-head">
+        <h2><span aria-hidden="true">🏮</span> 公开战场</h2>
+        <button class="zl-btn zl-btn-mini" id="refreshRoomsBtn" type="button">刷新</button>
+      </div>
+      <div id="roomList" class="zl-room-list">
+        <p class="zl-empty">正在看看有谁开了桌……</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="zl-footer">
+    <span>零安装 · 打开即玩 · 房间号即邀请函</span>
+  </footer>
+</div>
+
+<!-- ======================= 牌桌 ======================= -->
+<div id="room" class="zl-screen zl-screen-room" hidden>
+  <header class="zl-topbar">
+    <button class="zl-btn zl-btn-icon" id="backBtn" type="button" title="回到首页" aria-label="回到首页">←</button>
+    <div class="zl-tb-main">
+      <div class="zl-tb-code">
+        <span class="zl-tb-label">房间号</span>
+        <b id="tbCode">------</b>
+        <button class="zl-btn zl-btn-mini" id="copyBtn" type="button">复制邀请</button>
+      </div>
+      <div class="zl-tb-room" id="tbRoomName">—</div>
+    </div>
+    <div class="zl-tb-status">
+      <div class="zl-hint" id="hintText">连接中…</div>
+      <div class="zl-turn" id="turnText"></div>
+    </div>
+    <div class="zl-tb-right">
+      <span class="zl-dot" id="connDot" title="连接状态"></span>
+      <span id="connText">连接中</span>
+    </div>
+  </header>
+
+  <div class="zl-layout">
+    <!-- 左手诸侯 -->
+    <aside class="zl-seat-col zl-seat-col-left" id="seatsLeft"></aside>
+
+    <!-- 中央：州郡偏上，我的行动偏下 -->
+    <main class="zl-center">
+      <section class="zl-lobby-seats" id="seatCard">
+        <div class="zl-lobby-head"><h3>入座的诸侯</h3></div>
+        <div id="seatList" class="zl-seat-list"></div>
+      </section>
+
+      <section class="zl-zhou-panel">
+        <div class="zl-panel-head">
+          <span class="zl-panel-title">中央州郡</span>
+          <span class="zl-round-chip" id="roundInfo"></span>
+          <span class="zl-panel-sub" id="deckInfo"></span>
+        </div>
+        <div class="zl-zhou-row" id="zhouRow"></div>
+        <div class="zl-panel-foot" id="feltHint"></div>
+      </section>
+
+      <section class="zl-me-panel" id="mePanel">
+        <div class="zl-me-head">
+          <span class="zl-me-seat" id="meSeat"></span>
+          <span class="zl-me-title" id="meTitle">我的行动</span>
+          <span class="zl-me-meta" id="meMeta"></span>
+        </div>
+        <div class="zl-me-body">
+          <div class="zl-cell zl-field-wrap">
+            <span class="zl-mini-label">面前区 <em id="fieldHint"></em></span>
+            <div class="zl-field-row" id="myFieldRow"></div>
+          </div>
+          <div class="zl-cell zl-hand-wrap">
+            <span class="zl-mini-label">手牌 <em id="handHint"></em></span>
+            <div class="zl-hand-row" id="handRow"></div>
+          </div>
+          <div class="zl-cell zl-mo-wrap">
+            <span class="zl-mini-label">计谋 <em>不占行动</em></span>
+            <div class="zl-mo-row" id="moRow"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="zl-collect" id="collectStrip"></section>
+
+      <section class="zl-actions" id="actionBar"></section>
+    </main>
+
+    <!-- 右手诸侯 -->
+    <aside class="zl-seat-col zl-seat-col-right" id="seatsRight"></aside>
+
+    <!-- 最右：战报（竖排，跟牌桌等高） -->
+    <aside class="zl-log-col">
+      <section class="zl-dock-card zl-dock-log">
+        <div class="zl-dock-head">
+          <h3>战报</h3>
+          <span class="zl-log-latest" id="logLatest"></span>
+        </div>
+        <ol class="zl-log" id="logList"></ol>
+      </section>
+    </aside>
+
+    <!-- 底部只留议事 -->
+    <footer class="zl-chat-bar">
+      <section class="zl-dock-card zl-dock-chat">
+        <ul class="zl-chat" id="chatList"></ul>
+        <form class="zl-chat-form" id="chatForm">
+          <input id="chatInput" type="text" maxlength="200" placeholder="在帐中议事…" autocomplete="off" />
+          <button class="zl-btn zl-btn-primary" type="submit">发出</button>
+        </form>
+      </section>
+    </footer>
+  </div>
+</div>
+
+<div id="toast" class="zl-toast" role="status" aria-live="polite"></div>
+
+<!-- 进场取名：进入房间前必须先有一个名号 -->
+<div id="nameGate" class="zl-modal zl-namegate" hidden>
+  <div class="zl-modal-card zl-namegate-card" role="dialog" aria-modal="true" aria-labelledby="nameGateTitle">
+    <div class="zl-namegate-head">
+      <span class="zl-namegate-seal" aria-hidden="true">名</span>
+      <div>
+        <h3 id="nameGateTitle">报上名号</h3>
+        <p class="zl-namegate-sub" id="nameGateSub">群雄并起，先留个名号，再入席。</p>
+      </div>
+    </div>
+    <label class="zl-field zl-namegate-field">
+      <span>你的名号</span>
+      <input id="nameGateInput" type="text" maxlength="16" placeholder="例如：阿飞" autocomplete="nickname" />
+    </label>
+    <div class="zl-namegate-err" id="nameGateErr" hidden></div>
+    <div class="zl-modal-actions">
+      <button class="zl-btn zl-btn-primary zl-btn-lg" id="nameGateOk" type="button">入席</button>
+    </div>
+  </div>
+</div>
+
+<!-- 弹层：确认/选择 -->
+<div id="modal" class="zl-modal" hidden>
+  <div class="zl-modal-card" role="dialog" aria-modal="true">
+    <h3 id="modalTitle">提示</h3>
+    <div id="modalBody" class="zl-modal-body"></div>
+    <div class="zl-modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

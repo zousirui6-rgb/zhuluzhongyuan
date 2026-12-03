@@ -1,0 +1,1279 @@
+/* ==========================================================================
+   逐鹿中原 · 样式
+   纯 CSS，零外链：字体只用系统字体，纸纹/纹理全部用 CSS 渐变紫成。
+   命名前缀：zl-
+   ========================================================================== */
+
+:root{
+  /* 墨与纸 */
+  --ink:#241a12; --ink-2:#5b4a3a; --ink-3:#8a7663;
+  --paper:#fbf7ef; --paper-2:#f4ecdd; --paper-3:#eadfcb; --card:#fffdf8;
+  --line:#e2d5bf; --line-2:#d3c2a6;
+
+  /* 朱红 / 青 / 金 */
+  --accent:#c2410c; --accent-ink:#8a2c08; --accent-soft:#fbe7db;
+  --teal:#0f766e; --teal-soft:#e0f2ef; --gold:#b7791f; --gold-soft:#fdf3d9;
+
+  /* 毡面 */
+  --felt:#1d4237; --felt-2:#122a23; --felt-line:#33624f;
+
+  --ok:#15803d; --warn:#b45309; --danger:#b91c1c;
+
+  --radius-s:8px; --radius-m:14px; --radius-l:22px;
+  --shadow-1:0 1px 2px rgba(72,48,22,.07), 0 10px 24px -14px rgba(72,48,22,.35);
+  --shadow-2:0 2px 6px rgba(72,48,22,.10), 0 24px 48px -24px rgba(72,48,22,.45);
+
+  /* 全站统一字体：只保留这一套，改字体只改这里 */
+  --font: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+
+  /* 势力色 */
+  --wei:#1f4e79; --shu:#a02c1f; --wu:#17685f; --qun:#7a6338;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+
+html,body{ height:100%; }
+html{ font-family:var(--font); }
+
+body{
+  margin:0;
+  font-family:var(--font);
+  color:var(--ink);
+  background-color:var(--paper-2);
+  background-image:
+    radial-gradient(circle at 22% 12%, rgba(255,255,255,.85), transparent 46%),
+    radial-gradient(circle at 82% 6%, rgba(194,65,12,.06), transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(183,121,31,.07), transparent 52%),
+    /* 极细纸纹 */
+    repeating-linear-gradient(0deg, rgba(120,90,50,.028) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(120,90,50,.022) 0 1px, transparent 1px 4px);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  line-height:1.6;
+  overflow-x:hidden;
+}
+
+[hidden]{ display:none !important; }
+
+h1,h2,h3{ font-family:var(--font); margin:0; line-height:1.3; letter-spacing:.02em; }
+p{ margin:0; }
+b,strong{ font-weight:700; }
+button{ font-family:inherit; }
+
+:focus-visible{
+  outline:2.5px solid var(--accent);
+  outline-offset:2px;
+  border-radius:6px;
+}
+
+/* ---------------------------------------------------------------- 通用按钮 */
+
+.zl-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:.4em;
+  padding:.5em .95em; min-height:38px;
+  font-size:.9rem; font-weight:600; color:var(--ink);
+  background:var(--card);
+  border:1px solid var(--line-2);
+  border-radius:var(--radius-s);
+  cursor:pointer;
+  transition:transform .12s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 1px 2px rgba(72,48,22,.08);
+  white-space:nowrap;
+}
+.zl-btn:hover:not(:disabled){ background:#fff; border-color:var(--accent); transform:translateY(-1px); }
+.zl-btn:active:not(:disabled){ transform:translateY(0) scale(.985); }
+.zl-btn:disabled{ opacity:.45; cursor:not-allowed; }
+
+.zl-btn-primary{
+  color:#fff8f2;
+  background:linear-gradient(180deg,#d24c15,#b93a20);
+  border-color:#95300f;
+  text-shadow:0 1px 1px rgba(80,20,0,.35);
+  box-shadow:0 1px 0 rgba(255,255,255,.28) inset, 0 8px 18px -12px rgba(150,50,10,.9);
+}
+.zl-btn-primary:hover:not(:disabled){ background:linear-gradient(180deg,#e05a1d,#c54122); border-color:#8a2c08; }
+
+.zl-btn-ghost{ background:var(--paper-3); border-color:var(--line-2); }
+
+.zl-btn-teal{
+  color:#f2fffb; background:linear-gradient(180deg,#15877c,#0f6a61);
+  border-color:#0b544c;
+}
+.zl-btn-teal:hover:not(:disabled){ background:linear-gradient(180deg,#1a9a8d,#12766c); }
+
+.zl-btn-lg{ width:100%; min-height:46px; font-size:1rem; letter-spacing:.06em; }
+.zl-btn-mini{ min-height:26px; padding:.2em .55em; font-size:.76rem; font-weight:500; }
+.zl-btn-icon{ width:38px; padding:0; font-size:1.15rem; line-height:1; }
+
+/* ---------------------------------------------------------------- 首页 */
+
+.zl-screen{ min-height:100vh; display:flex; flex-direction:column; }
+.zl-screen[hidden]{ display:none; }
+
+.zl-brand{
+  display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+  padding:1.15rem clamp(1rem,3vw,2.4rem);
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(255,255,255,.7), transparent);
+}
+.zl-brand-mark{
+  width:54px; height:54px; flex:0 0 auto;
+  display:grid; place-items:center;
+  font-family:var(--font); font-size:1.7rem; font-weight:700; color:#fff6ef;
+  background:radial-gradient(circle at 32% 28%, #d2501a, #a5320e 70%);
+  border-radius:12px;
+  box-shadow:0 6px 16px -8px rgba(150,50,10,.8), 0 0 0 3px rgba(255,255,255,.6) inset;
+  text-shadow:0 2px 3px rgba(90,20,0,.5);
+}
+.zl-brand-text h1{ font-size:clamp(1.5rem,3.4vw,2.1rem); letter-spacing:.12em; }
+.zl-brand-text p{ font-size:.82rem; color:var(--ink-3); letter-spacing:.04em; }
+
+.zl-nick{ margin-left:auto; display:flex; align-items:center; gap:.55rem; }
+.zl-nick label{ font-size:.82rem; color:var(--ink-2); white-space:nowrap; }
+.zl-nick input{
+  width:150px; padding:.5em .7em; font-size:.92rem; font-family:inherit; color:var(--ink);
+  background:var(--card); border:1px solid var(--line-2); border-radius:var(--radius-s);
+}
+.zl-nick input:focus{ border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-soft); }
+
+.zl-home-grid{
+  flex:1;
+  display:grid; gap:1.1rem;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+  grid-template-areas:"create join" "rooms rooms";
+  padding:1.4rem clamp(1rem,3vw,2.4rem) 2rem;
+  max-width:1180px; width:100%; margin:0 auto;
+  align-content:start;
+}
+.zl-create{ grid-area:create; }
+.zl-join{ grid-area:join; }
+.zl-rooms{ grid-area:rooms; }
+
+.zl-panel{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius-l);
+  padding:1.25rem 1.35rem 1.4rem;
+  box-shadow:var(--shadow-1);
+  position:relative;
+  overflow:hidden;
+}
+.zl-panel::before{
+  content:""; position:absolute; inset:0 0 auto 0; height:3px;
+  background:linear-gradient(90deg, var(--accent), var(--gold), var(--teal));
+  opacity:.55;
+}
+.zl-panel h2{ font-size:1.16rem; display:flex; align-items:center; gap:.45rem; }
+.zl-panel h2 span{ font-family:var(--font); font-size:1.1em; }
+.zl-sub{ margin:.35rem 0 1rem; font-size:.82rem; color:var(--ink-3); }
+
+.zl-field{ display:block; margin-bottom:.9rem; }
+.zl-field > span{ display:block; font-size:.78rem; color:var(--ink-2); margin-bottom:.3rem; letter-spacing:.03em; }
+.zl-field input{
+  width:100%; padding:.62em .8em; font-size:.95rem; font-family:inherit; color:var(--ink);
+  background:var(--paper); border:1px solid var(--line-2); border-radius:var(--radius-s);
+}
+.zl-field input:focus{ border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-soft); }
+
+.zl-code-input{
+  text-transform:uppercase; letter-spacing:.42em; font-size:1.28rem !important;
+  font-family:var(--font) !important; font-weight:700; text-align:center;
+  padding:.5em .4em !important;
+}
+.zl-code-input::placeholder{ letter-spacing:.3em; font-weight:400; color:var(--ink-3); opacity:.55; }
+
+.zl-trigger{ border:0; padding:0; margin:0 0 1.1rem; }
+.zl-trigger legend{ font-size:.78rem; color:var(--ink-2); padding:0 0 .35rem; letter-spacing:.03em; }
+.zl-trigger-opts{ display:flex; gap:.4rem; align-items:center; }
+.zl-trigger-opts label{ flex:1; cursor:pointer; min-width:0; }
+.zl-trigger-opts input{ position:absolute; opacity:0; width:0; height:0; }
+.zl-trigger-opts span{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.05rem;
+  padding:.62rem .1rem .58rem;
+  background:var(--paper); border:1px solid var(--line-2); border-radius:var(--radius-s);
+  transition:all .14s ease;
+}
+.zl-trigger-opts b{ font-family:var(--font); font-size:1.12rem; color:var(--ink); line-height:1.1; }
+.zl-trigger-opts em{ font-style:normal; font-size:.66rem; color:var(--ink-3); }
+.zl-trigger-opts input:checked + span{
+  background:var(--accent-soft); border-color:var(--accent);
+  box-shadow:0 0 0 2px rgba(194,65,12,.15) inset;
+}
+.zl-trigger-opts input:checked + span b{ color:var(--accent-ink); }
+.zl-trigger-opts input:focus-visible + span{ outline:2.5px solid var(--accent); outline-offset:2px; }
+
+.zl-trigger-num{ display:flex; align-items:center; gap:.4rem; padding:.42rem .55rem;
+  background:var(--paper); border:1px solid var(--line-2); border-radius:var(--radius-s); }
+.zl-trigger-num input{ width:3.4rem; font-family:var(--font); font-size:1.05rem; font-weight:700;
+  text-align:center; border:0; background:transparent; color:var(--ink); padding:0; }
+.zl-trigger-num input:focus{ outline:none; }
+.zl-trigger-num span{ display:inline; padding:0; background:transparent; border:0; font-size:.8rem; color:var(--ink-2); }
+.zl-trigger-presets{ display:flex; gap:.35rem; }
+.zl-trigger-hint{ margin:.45rem 0 0; font-size:.72rem; color:var(--ink-3); line-height:1.5; }
+
+.zl-rules{
+  margin-top:1.15rem; padding:.9rem 1rem;
+  background:linear-gradient(180deg, var(--paper), var(--paper-2));
+  border:1px dashed var(--line-2); border-radius:var(--radius-m);
+}
+.zl-rules h3{ font-size:.86rem; color:var(--ink-2); letter-spacing:.16em; margin-bottom:.45rem; }
+.zl-rules ol{ margin:0; padding-left:1.15rem; font-size:.78rem; color:var(--ink-2); line-height:1.75; }
+.zl-rules li::marker{ color:var(--accent); font-weight:700; }
+
+.zl-rooms-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:.8rem; }
+.zl-room-list{ display:grid; gap:.55rem; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); }
+.zl-empty{
+  grid-column:1/-1; text-align:center; padding:1.6rem .5rem; font-size:.85rem; color:var(--ink-3);
+  background:var(--paper); border:1px dashed var(--line-2); border-radius:var(--radius-m);
+}
+.zl-room-item{
+  display:flex; flex-direction:column; gap:.3rem;
+  padding:.7rem .85rem; text-align:left;
+  background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-m);
+  cursor:pointer; transition:all .14s ease; color:inherit;
+}
+.zl-room-item:hover{ background:#fff; border-color:var(--accent); transform:translateY(-1px); box-shadow:var(--shadow-1); }
+.zl-room-item-top{ display:flex; align-items:baseline; gap:.45rem; }
+.zl-room-item-code{ font-family:var(--font); font-weight:700; letter-spacing:.1em; color:var(--accent-ink); }
+.zl-room-item-name{ font-size:.84rem; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+.zl-room-item-bottom{ display:flex; align-items:center; gap:.4rem; font-size:.74rem; color:var(--ink-3); }
+.zl-tag{
+  display:inline-block; padding:.05em .45em; border-radius:99px; font-size:.68rem;
+  background:var(--paper-3); color:var(--ink-2); border:1px solid var(--line-2);
+}
+.zl-tag-live{ background:var(--teal-soft); color:var(--teal); border-color:#b7ddd6; }
+.zl-tag-lobby{ background:var(--gold-soft); color:var(--gold); border-color:#ecd9a8; }
+.zl-tag-full{ background:#fdeaea; color:var(--danger); border-color:#f3c4c4; }
+
+.zl-footer{
+  text-align:center; padding:1.1rem; font-size:.75rem; color:var(--ink-3);
+  border-top:1px solid var(--line); letter-spacing:.06em;
+}
+
+/* ---------------------------------------------------------------- 牌桌顶栏 */
+
+.zl-screen-room{ height:100vh; height:100dvh; overflow:hidden; }
+
+.zl-topbar{
+  display:flex; align-items:center; gap:.6rem;
+  padding:.34rem clamp(.6rem,2vw,1.2rem);
+  background:linear-gradient(180deg, #fffdf8, var(--paper-2));
+  border-bottom:1px solid var(--line-2);
+  box-shadow:0 2px 10px -8px rgba(72,48,22,.6);
+  flex-wrap:wrap;
+  z-index:5;
+}
+.zl-tb-main{ display:flex; align-items:center; gap:.9rem; min-width:0; }
+.zl-tb-code{ display:flex; align-items:center; gap:.45rem; }
+.zl-tb-label{ font-size:.7rem; color:var(--ink-3); letter-spacing:.1em; }
+.zl-tb-code b{
+  font-family:var(--font); font-size:1.06rem; letter-spacing:.18em;
+  color:var(--accent-ink); background:var(--accent-soft);
+  padding:.05em .45em; border-radius:6px; border:1px solid #f0c9b2;
+}
+.zl-tb-room{ font-size:.8rem; color:var(--ink-3); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.zl-tb-status{ flex:1; min-width:0; display:flex; align-items:center; gap:.55rem; overflow:hidden; }
+.zl-hint{ font-size:.85rem; font-weight:600; color:var(--ink); line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.zl-turn{
+  flex:0 0 auto; font-size:.72rem; color:var(--ink-2); white-space:nowrap;
+  padding:.08em .55em; border-radius:99px; background:var(--paper-3); border:1px solid var(--line);
+}
+.zl-tb-right{ display:flex; align-items:center; gap:.35rem; font-size:.74rem; color:var(--ink-3); white-space:nowrap; }
+.zl-dot{ width:8px; height:8px; border-radius:50%; background:var(--ink-3); box-shadow:0 0 0 3px rgba(138,118,99,.16); }
+.zl-dot.is-on{ background:var(--ok); box-shadow:0 0 0 3px rgba(21,128,61,.18); }
+.zl-dot.is-off{ background:var(--danger); box-shadow:0 0 0 3px rgba(185,28,28,.18); }
+
+/* ---------------------------------------------------------------- 布局 */
+/* 三国杀 OL 式环形牌桌：州郡居中偏上，我的行动居中偏下，诸侯分坐左右两列，
+   战报独占最右一列（跟牌桌等高，越打越长就往右铺），底部只留议事输入条。 */
+
+.zl-layout{
+  flex:1; min-height:0;
+  display:grid;
+  grid-template-columns:200px minmax(0,1fr) 200px 252px;
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-areas:
+    "left center right log"
+    "chat chat   chat  chat";
+  gap:.7rem .75rem;
+  padding:.7rem clamp(.5rem,1.2vw,1rem) .8rem;
+  overflow:hidden;
+}
+.zl-center{
+  grid-area:center;
+  min-width:0; min-height:0;
+  display:flex; flex-direction:column; gap:.6rem;
+  /* 操作面板展开时（起事/用计）内容会变高：让中栏自己滚，绝不裁切按钮 */
+  overflow-y:auto; overflow-x:hidden;
+  padding-right:.1rem;
+}
+/* 左右两列诸侯：竖向排布，垂直居中，像围坐在长桌两端 */
+.zl-seat-col{
+  grid-area:left;
+  min-width:0; min-height:0;
+  display:flex; flex-direction:column; gap:.6rem;
+  justify-content:center;
+  overflow-y:auto; overflow-x:hidden;
+  padding:.1rem;
+}
+.zl-seat-col-right{ grid-area:right; }
+
+/* ---------------------------------------------------------------- 中央州郡 */
+
+.zl-zhou-panel{
+  position:relative;
+  border-radius:var(--radius-l);
+  padding:.55rem .8rem .6rem;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.14), transparent 62%),
+    radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.42), transparent 62%),
+    linear-gradient(160deg, var(--felt), var(--felt-2));
+  border:5px solid #6b4a2c;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.12),
+    inset 0 6px 26px rgba(0,0,0,.45),
+    0 12px 30px -18px rgba(40,26,10,.9);
+  flex:0 0 auto;
+}
+.zl-panel-head{ display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; margin-bottom:.45rem; flex-wrap:wrap; }
+.zl-panel-title{
+  font-size:.92rem; color:#f2e4c8; letter-spacing:.22em;
+  text-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+.zl-panel-sub{ font-size:.7rem; color:#b9cfc2; letter-spacing:.04em; line-height:1.35; }
+.zl-panel-foot{
+  margin-top:.5rem; min-height:1.1em;
+  font-size:.74rem; color:#c8dcd2; text-align:center; letter-spacing:.02em; line-height:1.45;
+}
+.zl-panel-foot:empty{ display:none; }
+
+.zl-zhou-row{
+  display:grid; gap:.5rem;
+  grid-template-columns:repeat(4,minmax(0,138px));
+  justify-content:center;
+  align-items:start;
+}
+
+/* 州郡牌 */
+.zl-zhou{
+  position:relative;
+  display:flex; flex-direction:column; gap:.3rem;
+  padding:.55rem .6rem .6rem;
+  border-radius:var(--radius-m);
+  background:
+    repeating-linear-gradient(0deg, rgba(180,140,90,.05) 0 1px, transparent 1px 4px),
+    linear-gradient(170deg,#fffaef,#f3e6cc);
+  border:1px solid #c9ab7c;
+  box-shadow:0 2px 0 #b08b58, 0 10px 18px -12px rgba(0,0,0,.8);
+  color:var(--ink);
+  text-align:left;
+  min-height:104px;
+  transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+.zl-zhou-score{
+  position:absolute; top:-9px; left:-7px;
+  width:30px; height:30px; display:grid; place-items:center;
+  font-family:var(--font); font-size:1.02rem; font-weight:700; color:#fff5ea;
+  background:radial-gradient(circle at 34% 30%, #cf4a17, #93300f);
+  border-radius:50%;
+  border:2px solid #fdf5e6;
+  box-shadow:0 3px 8px -4px rgba(0,0,0,.7);
+  text-shadow:0 1px 1px rgba(60,10,0,.5);
+}
+.zl-zhou-name{
+  font-family:var(--font); font-size:1.06rem; font-weight:700; letter-spacing:.1em;
+  text-align:center; margin-top:.15rem;
+}
+.zl-zhou-req{ font-size:.72rem; color:var(--ink-2); text-align:center; line-height:1.4; }
+.zl-zhou-tags{ display:flex; justify-content:center; gap:.25rem; flex-wrap:wrap; margin-top:auto; }
+.zl-zhou-badge{
+  font-size:.64rem; padding:.05em .4em; border-radius:99px;
+  background:rgba(194,65,12,.12); color:var(--accent-ink); border:1px solid rgba(194,65,12,.25);
+}
+.zl-zhou-badge.is-ok{ background:rgba(21,128,61,.13); color:var(--ok); border-color:rgba(21,128,61,.3); }
+
+button.zl-zhou.is-playable{ cursor:pointer; }
+button.zl-zhou.is-playable:hover{ transform:translateY(-3px) rotate(-.3deg); border-color:var(--accent); box-shadow:0 2px 0 #b08b58, 0 16px 24px -14px rgba(0,0,0,.9); }
+button.zl-zhou.is-playable::after{
+  content:"可起事"; position:absolute; right:.4rem; top:.3rem;
+  font-size:.6rem; letter-spacing:.06em; color:#fff; background:var(--ok);
+  padding:.02em .4em; border-radius:99px;
+}
+button.zl-zhou.is-selected{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft), 0 2px 0 #b08b58; }
+/* 轮到自己时，未封的城都能点开看条件（能不能成由面板里的预演条说），但不戴「可起事」角标 */
+button.zl-zhou.is-inspect{ cursor:pointer; }
+button.zl-zhou.is-inspect::after{
+  content:"查看"; position:absolute; right:.4rem; top:.3rem;
+  font-size:.6rem; letter-spacing:.06em; color:#fff; background:rgba(0,0,0,.42);
+  padding:.02em .4em; border-radius:99px;
+}
+.zl-zhou.is-empty{
+  display:grid; place-items:center; color:#9a8264;
+  font-size:.78rem; background:rgba(255,255,255,.05); border-style:dashed; border-color:rgba(255,255,255,.18);
+  box-shadow:none; min-height:104px;
+}
+.zl-zhou.is-taken{ opacity:.72; filter:saturate(.55); }
+
+/* ---- 州郡牌：卡面图版本 ---- */
+.zl-zhou-art{
+  padding:0;
+  overflow:hidden;
+  background:#141310;
+  border-radius:12px;
+  border:1px solid #3a3328;
+  box-shadow:0 2px 6px -2px rgba(20,14,8,.5), 0 12px 24px -16px rgba(0,0,0,.9);
+  aspect-ratio:2 / 3;
+  display:block;
+  min-height:0;
+  width:100%;
+}
+.zl-zhou-art .zl-zhou-img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:11px;
+  transition:transform .18s ease, filter .18s ease;
+}
+.zl-zhou-art.is-playable:hover .zl-zhou-img{ transform:scale(1.03); filter:brightness(1.06); }
+.zl-zhou-art.is-taken .zl-zhou-img{ filter:saturate(.45) brightness(.85); }
+
+/* 「可起事」角标（图版） */
+.zl-zhou-art.is-playable{ cursor:pointer; }
+.zl-zhou-art.is-playable::after{
+  content:"可起事"; position:absolute; right:.4rem; top:.35rem; z-index:3;
+  font-size:.62rem; letter-spacing:.08em; color:#fff; background:var(--ok);
+  padding:.08em .5em; border-radius:99px;
+  box-shadow:0 2px 6px -2px rgba(0,0,0,.8);
+}
+.zl-zhou-art.is-selected{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft), 0 0 0 2px var(--accent), 0 12px 24px -16px rgba(0,0,0,.9);
+}
+
+/* 州郡放大镜 */
+.zl-zhou-zoom{
+  position:absolute; left:.32rem; bottom:.32rem; z-index:3;
+  width:20px; height:20px; line-height:18px; text-align:center;
+  font-size:.72rem; color:#f3e3bd;
+  background:rgba(16,13,10,.7);
+  border:1px solid rgba(220,190,130,.45);
+  border-radius:5px;
+  cursor:zoom-in; opacity:0; transition:opacity .15s ease, background .15s ease;
+}
+.zl-zhou-art:hover .zl-zhou-zoom, .zl-zhou-art:focus-visible .zl-zhou-zoom{ opacity:1; }
+.zl-zhou-zoom:hover{ background:rgba(30,24,16,.95); color:#fff; }
+
+/* 图版州郡的角标容器（封城/可顶神器等）浮在左下 */
+.zl-zhou-art .zl-zhou-tags{
+  position:absolute; left:.35rem; top:.35rem; right:auto; bottom:auto; z-index:2;
+  flex-direction:column; align-items:flex-start; gap:.2rem;
+  justify-content:flex-start; margin-top:0; pointer-events:none;
+}
+.zl-zhou-art .zl-zhou-badge{
+  background:rgba(12,10,8,.82); color:#f0e2c0; border-color:rgba(220,190,130,.5);
+  backdrop-filter:blur(3px);
+}
+.zl-zhou-art .zl-zhou-badge.is-ok{ background:rgba(21,128,61,.85); color:#fff; border-color:rgba(255,255,255,.35); }
+
+/* ---------------------------------------------------------------- 诸侯（左右两列） */
+
+.zl-player{
+  position:relative;
+  padding:.6rem .7rem .65rem .8rem;
+  border-radius:var(--radius-m);
+  background:linear-gradient(180deg,#fffdf8,#f9f1e2);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow-1);
+  border-left:4px solid var(--line-2);
+  transition:box-shadow .16s ease, transform .16s ease, background .16s ease;
+  min-width:0;
+}
+/* 当前行动者：抬起来 + 朱红描边 + 顶部「行动中」小旗，一眼可见 */
+.zl-player.is-turn{
+  border-color:var(--accent);
+  background:linear-gradient(180deg,#fffaf2,#fdeada);
+  box-shadow:0 0 0 2px var(--accent-soft), 0 10px 22px -14px rgba(194,65,12,.75);
+  transform:translateY(-2px);
+}
+.zl-player.is-turn::before{
+  content:"行动中";
+  position:absolute; top:-9px; left:.55rem;
+  font-size:.6rem; font-weight:700; letter-spacing:.1em; color:#fff;
+  background:linear-gradient(160deg,#d9541a,#a33208);
+  padding:.08em .5em; border-radius:99px;
+  box-shadow:0 2px 6px -3px rgba(120,30,0,.8);
+}
+.zl-player.is-off{ opacity:.6; }
+.zl-player-head{ display:flex; align-items:center; gap:.4rem; min-width:0; }
+.zl-player-seat{
+  font-size:.76rem; font-weight:700; color:#fff; background:var(--ink-3);
+  width:1.6em; height:1.6em; display:grid; place-items:center; border-radius:6px; flex:0 0 auto;
+}
+.zl-player-name{
+  font-weight:700; font-size:1rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  letter-spacing:.02em;
+}
+.zl-player-me-tag{ font-size:.62rem; color:var(--accent-ink); background:var(--accent-soft); padding:0 .35em; border-radius:99px; }
+.zl-turn-tag{
+  margin-left:auto; flex:0 0 auto;
+  font-size:.62rem; font-weight:700; letter-spacing:.06em;
+  color:#fff; background:var(--accent); padding:.06em .5em; border-radius:99px;
+  box-shadow:0 2px 6px -4px rgba(0,0,0,.6);
+}
+.zl-player-host{ font-size:.72rem; }
+/* 四宫格数值：字号放大，粮/城分/神器/计谋各自成块，扫一眼就知道谁肥 */
+.zl-player-stats{
+  display:grid; grid-template-columns:1fr 1fr; gap:.25rem .3rem; margin-top:.45rem;
+  font-size:.76rem; color:var(--ink-2);
+}
+.zl-stat{
+  display:flex; align-items:baseline; gap:.22em; white-space:nowrap;
+  padding:.12em .4em; border-radius:6px; background:var(--paper-2);
+  border:1px solid rgba(226,213,191,.8);
+}
+.zl-stat b{ color:var(--ink); font-variant-numeric:tabular-nums; font-size:.94rem; font-weight:700; }
+.zl-player-field{
+  display:flex; gap:.25rem; flex-wrap:wrap; margin-top:.45rem; min-height:24px;
+  align-items:flex-start;
+}
+.zl-mini-card{
+  width:22px; height:29px; border-radius:4px; display:grid; place-items:center;
+  font-size:.62rem; font-weight:700; color:#fff; letter-spacing:0;
+  box-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+.zl-field-empty{ font-size:.7rem; color:var(--ink-3); align-self:center; }
+/* 已占州郡：城名 + 分值小签，把「谁占了哪几座城」摆到明面上 */
+.zl-player-zhous{ display:flex; flex-wrap:wrap; gap:.22rem; margin-top:.4rem; }
+.zl-zhou-chip{
+  font-size:.66rem; padding:.06em .42em; border-radius:99px;
+  background:rgba(15,118,110,.1); color:#0b5d56; border:1px solid rgba(15,118,110,.28);
+  white-space:nowrap;
+}
+.zl-zhou-chip b{ font-variant-numeric:tabular-nums; }
+
+/* ---------------------------------------------------------------- 我的行动台（中央偏下） */
+
+.zl-me-panel{
+  background:linear-gradient(180deg, var(--card), #fdf8ee);
+  border:1px solid var(--line);
+  border-radius:var(--radius-l);
+  padding:.6rem .85rem .8rem;
+  box-shadow:var(--shadow-1);
+  flex:1 1 auto;
+  min-height:156px;   /* 收集条进来后也要留得住一行牌，别把面前区/手牌压没 */
+  display:flex; flex-direction:column; gap:.3rem;
+  overflow-y:auto;
+}
+.zl-me-head{ display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; padding-bottom:.35rem; border-bottom:1px dashed var(--line); }
+.zl-me-seat{
+  font-size:.72rem; font-weight:700; color:#fff; background:var(--accent);
+  width:1.6em; height:1.6em; display:grid; place-items:center; border-radius:6px;
+}
+.zl-me-title{ font-size:1rem; letter-spacing:.1em; color:var(--ink); font-weight:700; }
+.zl-me-meta{
+  margin-left:auto; font-size:.8rem; color:var(--ink-2);
+  font-variant-numeric:tabular-nums; display:flex; gap:.2rem .55rem; flex-wrap:wrap;
+}
+.zl-mini-label{
+  display:block; font-size:.7rem; color:var(--ink-3); letter-spacing:.12em;
+  margin:.15rem 0 .3rem;
+}
+.zl-mini-label em{ font-style:normal; opacity:.8; letter-spacing:0; }
+
+/* 面前区 / 手牌 / 计谋 三格并排：每格一个方框，边框把三类牌分开，
+   竖方向只占一行牌的高度，把下方空间留给操作条。 */
+.zl-me-body{
+  display:grid;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.9fr);
+  grid-template-rows:minmax(0,1fr);
+  gap:.5rem; align-items:stretch;
+  flex:1 1 auto; min-height:0;
+}
+.zl-cell{
+  min-width:0;
+  display:flex; flex-direction:column;
+  padding:.26rem .45rem .4rem;
+  border:1px solid var(--line-2);
+  border-radius:10px;
+  background:linear-gradient(180deg,#fffdf8,#f7eedd);
+  box-shadow:inset 0 1px 0 #fff, 0 1px 2px rgba(90,64,32,.07);
+}
+.zl-cell > .zl-mini-label{
+  display:flex; align-items:baseline; gap:.3rem;
+  margin:0 0 .32rem; padding-bottom:.2rem;
+  border-bottom:1px dashed var(--line);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+/* 三格各给一条左侧色带，扫一眼就知道哪格装什么 */
+.zl-field-wrap{ border-left:3px solid #b08b58; }
+.zl-hand-wrap{ border-left:3px solid var(--accent); }
+.zl-mo-wrap{ border-left:3px solid #6e5aa8; }
+.zl-me-body > div{ min-width:0; }
+/* 手牌永远一行 3 张：卡片按格子宽度均分，窄屏自动缩小而不是折行 */
+.zl-hand-row{ flex-wrap:nowrap; }
+.zl-hand-row .zl-card{ width:auto; flex:1 1 0; min-width:0; max-width:78px; }
+/* 面前区牌多，允许折行，格子内自己滚，别把整个面板顶高 */
+.zl-cell{ overflow-y:auto; }
+.zl-cell > .zl-mini-label{ flex:0 0 auto; position:sticky; top:0; z-index:1; background:linear-gradient(180deg,#fffdf8,#fbf6ea); }
+.zl-mo-wrap .zl-mo-row{ justify-content:flex-start; }
+/* 面前区的牌只是备查，做成小一号 */
+.zl-field-row .zl-card{ width:56px; min-height:74px; }
+/* 面前区上限 13 张后，牌多时自动缩小，尽量少滚动 */
+.zl-field-row.is-many .zl-card{ width:46px; min-height:62px; }
+.zl-field-row.is-many .zl-card-name{ font-size:.62rem; }
+.zl-field-row .zl-card-name{ font-size:.7rem; margin:.12rem 0 .04rem; }
+.zl-field-row .zl-card-type{ font-size:.54rem; }
+
+/* 手牌 / 面前区 / 计谋 居中排列 */
+.zl-field-row,.zl-hand-row,.zl-mo-row{
+  display:flex; gap:.45rem; flex-wrap:wrap; min-height:0;
+  justify-content:center; align-content:center; align-items:center;
+  flex:1 1 auto;
+}
+.zl-field-row:empty::after{ content:"面前区还空着——出牌（行动二）把兵摆上来"; font-size:.75rem; color:var(--ink-3); }
+
+/* 手牌 / 面前区 大牌 */
+.zl-card{
+  position:relative;
+  width:74px; min-height:96px;
+  display:flex; flex-direction:column;
+  border-radius:9px;
+  background:linear-gradient(168deg,#fffdf7,#f6ecd8);
+  border:1px solid var(--line-2);
+  box-shadow:0 1px 0 #fff inset, 0 4px 10px -6px rgba(72,48,22,.6);
+  padding:.32rem .3rem .28rem;
+  cursor:default;
+  transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+  text-align:center;
+  color:var(--ink);
+  font-family:inherit;
+}
+.zl-card-faction-bar{
+  position:absolute; inset:0 auto 0 0; width:5px; border-radius:9px 0 0 9px;
+}
+.zl-card-type{
+  font-size:.62rem; letter-spacing:.1em; align-self:center;
+  padding:.02em .38em; border-radius:99px; background:rgba(0,0,0,.06); color:var(--ink-2);
+}
+.zl-card-name{
+  font-family:var(--font); font-size:.86rem; font-weight:700; letter-spacing:.04em;
+  margin:.28rem 0 .1rem; line-height:1.25; flex:1;
+  display:flex; align-items:center; justify-content:center;
+}
+.zl-card-faction{ font-size:.66rem; color:var(--ink-3); letter-spacing:.08em; }
+
+button.zl-card.is-selectable{ cursor:pointer; }
+button.zl-card.is-selectable:hover{ transform:translateY(-4px); border-color:var(--accent); box-shadow:0 8px 16px -8px rgba(72,48,22,.7); }
+button.zl-card.is-selected{
+  border-color:var(--accent);
+  box-shadow:0 0 0 2.5px var(--accent-soft), 0 0 0 1px var(--accent);
+  transform:translateY(-4px);
+}
+button.zl-card.is-selected::after{
+  content:"✓"; position:absolute; top:-7px; right:-7px;
+  width:19px; height:19px; display:grid; place-items:center;
+  font-size:.68rem; color:#fff; background:var(--accent); border-radius:50%;
+  border:2px solid var(--card);
+}
+.zl-card.is-dim{ opacity:.45; filter:grayscale(.5); }
+
+/* 计谋牌 */
+.zl-mo{
+  position:relative;
+  width:104px; min-height:96px;
+  display:flex; flex-direction:column; gap:.15rem;
+  padding:.35rem .45rem .4rem;
+  border-radius:9px;
+  background:
+    repeating-linear-gradient(90deg, rgba(183,121,31,.05) 0 1px, transparent 1px 5px),
+    linear-gradient(168deg,#fff9e8,#faeecb);
+  border:1px solid #e0c58a;
+  box-shadow:0 1px 0 #fff inset, 0 4px 10px -6px rgba(120,90,20,.6);
+  text-align:left; color:var(--ink); font-family:inherit;
+  transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+  cursor:default;
+}
+.zl-mo-no{ font-size:.6rem; color:var(--gold); letter-spacing:.06em; }
+.zl-mo-name{
+  font-family:var(--font); font-size:.84rem; font-weight:700; letter-spacing:.06em; line-height:1.2;
+}
+.zl-mo-text{ font-size:.64rem; color:var(--ink-2); line-height:1.45; margin-top:.1rem; }
+button.zl-mo.is-selectable{ cursor:pointer; }
+button.zl-mo.is-selectable:hover{ transform:translateY(-4px) rotate(.6deg); border-color:var(--gold); box-shadow:0 8px 16px -8px rgba(120,90,20,.8); }
+button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var(--accent-soft), 0 0 0 1px var(--accent); }
+
+/* ---- 计谋牌：卡面图版本 ---- */
+.zl-mo-art{
+  width:66px;
+  min-height:0;
+  padding:0;
+  overflow:hidden;
+  background:#1b1a18;
+  border:1px solid #3b342a;
+  box-shadow:0 2px 6px -2px rgba(20,14,8,.5), 0 8px 18px -12px rgba(20,14,8,.8);
+  border-radius:10px;
+  aspect-ratio:2 / 3;
+  display:block;
+}
+.zl-mo-art .zl-mo-img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:9px;
+  transition:transform .18s ease, filter .18s ease;
+}
+.zl-mo-art:hover .zl-mo-img{ transform:scale(1.035); filter:brightness(1.05); }
+
+/* 卡面下方/角落的少量文字（图里已有大字，这里只做编号与选中提示，避免遮挡） */
+.zl-mo-art .zl-mo-meta{
+  position:absolute; left:0; right:0; bottom:0;
+  display:flex; align-items:center; gap:.3rem;
+  padding:.28rem .38rem .3rem;
+  background:linear-gradient(to top, rgba(12,10,8,.92), rgba(12,10,8,.55) 60%, transparent);
+  border-radius:0 0 9px 9px;
+  pointer-events:none;
+}
+.zl-mo-art .zl-mo-no{ font-size:.55rem; color:#e5c67c; letter-spacing:.08em; flex:0 0 auto; }
+.zl-mo-art .zl-mo-name{
+  font-family:var(--font); font-size:.74rem; font-weight:700; letter-spacing:.05em;
+  color:#fdf6e6; line-height:1.15; text-shadow:0 1px 3px rgba(0,0,0,.9);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.zl-mo-art.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var(--accent-soft), 0 0 0 2px var(--accent), 0 10px 22px -12px rgba(120,90,20,.9); }
+
+/* 放大镜角标 */
+.zl-mo-zoom{
+  position:absolute; top:.28rem; right:.28rem;
+  width:20px; height:20px; line-height:18px; text-align:center;
+  font-size:.72rem; color:#f3e3bd;
+  background:rgba(16,13,10,.66);
+  border:1px solid rgba(220,190,130,.45);
+  border-radius:5px;
+  cursor:zoom-in; opacity:0; transition:opacity .15s ease, background .15s ease;
+  z-index:2;
+}
+.zl-mo-art:hover .zl-mo-zoom, .zl-mo-art:focus-visible .zl-mo-zoom{ opacity:1; }
+.zl-mo-zoom:hover{ background:rgba(30,24,16,.92); color:#fff; }
+
+/* 兜底：图片缺失时的纯文字卡 */
+.zl-mo-fallback{ width:96px; min-height:96px; }
+
+/* 计谋大图预览（弹层内） */
+.zl-mo-preview{ display:flex; gap:.9rem; align-items:flex-start; }
+.zl-mo-preview-img{
+  width:min(240px, 42vw);
+  border-radius:10px;
+  box-shadow:0 6px 20px -10px rgba(20,14,8,.9);
+  display:block;
+}
+.zl-mo-preview-cap{ flex:1 1 0; min-width:0; }
+.zl-mo-preview-no{ font-size:.68rem; color:var(--gold); letter-spacing:.1em; }
+.zl-mo-preview-name{
+  font-family:var(--font); font-size:1.18rem; font-weight:700;
+  letter-spacing:.08em; margin:.15rem 0 .45rem;
+}
+.zl-mo-preview-text{ font-size:.86rem; color:var(--ink-2); line-height:1.65; }
+@media (max-width:520px){
+  .zl-mo-preview{ flex-direction:column; }
+  .zl-mo-preview-img{ width:min(220px, 62vw); align-self:center; }
+}
+
+/* ---------------------------------------------------------------- 操作区 */
+
+/* 操作条：中栏独立一块，永远在牌桌正下方、不被手牌挤掉 */
+.zl-actions{
+  flex:0 0 auto;
+  max-height:50%;
+  overflow-y:auto;
+  display:flex; flex-direction:column; gap:.45rem;
+  padding:.5rem .8rem .55rem;
+  border-radius:var(--radius-m);
+  background:linear-gradient(180deg,#fffdf8,#f8efe0);
+  border:1px solid var(--line-2);
+  box-shadow:var(--shadow-1);
+  min-height:52px;
+}
+/* 行动按钮组也居中 */
+/* 正在起事/用计：州郡卡收成小图，把高度让给操作面板（面板高，卡不需要大） */
+.zl-center.is-operating .zl-zhou-panel{ padding:.45rem .6rem .5rem; border-width:4px; }
+.zl-center.is-operating .zl-zhou-row{
+  grid-template-columns:repeat(4,minmax(0,104px));
+  gap:.4rem;
+}
+.zl-center.is-operating .zl-panel-foot{ display:none; }
+.zl-center.is-operating .zl-zhou-reqline{ font-size:.54rem; padding:.3rem .2rem .18rem; }
+
+.zl-actions .zl-action-group{ justify-content:center; flex-wrap:wrap; }
+.zl-actions .zl-actions-head{ justify-content:center; }
+.zl-actions-head{
+  display:flex; align-items:center; gap:.5rem; flex-wrap:wrap;
+  font-size:.8rem; color:var(--ink-2);
+}
+.zl-actions-prompt{
+  font-size:.88rem; font-weight:600; color:var(--ink);
+  padding-left:.55rem; border-left:3px solid var(--accent);
+  line-height:1.45;
+}
+.zl-opts{ display:flex; gap:.4rem; flex-wrap:wrap; }
+.zl-opt{
+  display:inline-flex; flex-direction:column; align-items:flex-start; gap:.05rem;
+  padding:.42em .8em; min-height:40px;
+  border-radius:var(--radius-s);
+  background:var(--card); border:1px solid var(--line-2);
+  cursor:pointer; font-size:.85rem; color:var(--ink); text-align:left;
+  transition:all .13s ease;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 1px 2px rgba(72,48,22,.07);
+  max-width:100%;
+}
+.zl-opt:hover:not(:disabled){ border-color:var(--accent); background:#fff; transform:translateY(-1px); }
+.zl-opt:disabled{ opacity:.42; cursor:not-allowed; }
+.zl-opt-note{ font-size:.68rem; color:var(--ink-3); }
+.zl-opt-note.is-full{ color:#1f7a52; font-weight:600; }
+.zl-opt-note.is-loose{ color:#9a6a11; font-weight:600; }
+.zl-opt.is-accent{ border-color:var(--accent); background:var(--accent-soft); font-weight:600; }
+.zl-opt.is-ok{ border-color:#a9d6bd; background:var(--teal-soft); font-weight:600; }
+
+.zl-action-group{ display:flex; gap:.45rem; flex-wrap:wrap; align-items:center; }
+.zl-action-hr{ height:1px; background:var(--line); margin:.1rem 0; }
+
+/* 主公技 */
+.zl-hero-group{
+  display:flex; flex-direction:column; align-items:flex-start; gap:.3rem;
+  padding:.45rem .55rem; border:1px dashed var(--line);
+  border-radius:.5rem; background:rgba(255,255,255,.5);
+}
+.zl-hero-row{ display:flex; gap:.45rem; align-items:center; flex-wrap:wrap; }
+.zl-hero-btn{
+  border-color:var(--accent); color:var(--accent);
+  background:var(--accent-soft); font-weight:600;
+}
+.zl-hero-btn:hover:not(:disabled){ background:#fff; }
+.zl-hero-tag{
+  display:inline-block; margin:.05rem 0 .2rem;
+  padding:.06rem .34rem; border-radius:.3rem;
+  font-size:.64rem; letter-spacing:.02em;
+  color:#6b4b16; background:rgba(180,140,60,.14);
+  border:1px solid rgba(180,140,60,.28);
+}
+.zl-first-tag{
+  display:inline-block; margin:.05rem 0 .2rem;
+  padding:.06rem .34rem; border-radius:.3rem;
+  font-size:.64rem; letter-spacing:.02em;
+  color:#7a2f1a; background:rgba(190,86,50,.14);
+  border:1px solid rgba(190,86,50,.32);
+}
+/* 名将收集：玩家卡片上的「已收 N 组」 */
+.zl-collect-tag{
+  display:inline-block; margin:.05rem 0 .2rem;
+  padding:.06rem .34rem; border-radius:.3rem;
+  font-size:.64rem; letter-spacing:.02em;
+  color:#4c3b7a; background:rgba(93,58,134,.12);
+  border:1px solid rgba(93,58,134,.28);
+}
+
+/* 名将收集条：8 组一行放不下就换行（信息不能藏起来） */
+.zl-collect{
+  flex:0 0 auto;
+  display:flex; align-items:center; gap:.3rem .34rem; flex-wrap:wrap;
+  padding:.28rem .8rem .3rem;
+  border-top:1px dashed var(--line);
+}
+.zl-collect-head{
+  flex:0 0 auto; font-size:.68rem; color:var(--ink-3);
+  letter-spacing:.12em; padding-right:.2rem;
+}
+.zl-collect-chip{
+  flex:0 0 auto; display:inline-flex; align-items:baseline; gap:.22rem;
+  padding:.08rem .38rem; border-radius:.4rem; white-space:nowrap;
+  font-size:.68rem; color:var(--ink-3);
+  background:rgba(0,0,0,.03); border:1px solid transparent;
+}
+.zl-collect-chip .zl-collect-num{ font-size:.68rem; color:var(--ink-3); }
+.zl-collect-chip.is-part{
+  color:var(--ink); background:rgba(180,140,60,.1);
+  border-color:rgba(180,140,60,.28);
+}
+.zl-collect-chip.is-part .zl-collect-num{ color:#6b4b16; }
+.zl-collect-chip.is-done{
+  color:#3c2c6b; background:rgba(93,58,134,.14);
+  border-color:rgba(93,58,134,.34);
+}
+.zl-collect-chip.is-done .zl-collect-num{ color:#4c3b7a; font-weight:700; }
+.zl-collect-gain{ font-size:.62rem; opacity:.75; }
+.zl-collect-tip{
+  flex:0 0 auto; padding-left:.15rem;
+  font-size:.64rem; color:var(--ink-3); white-space:nowrap;
+}
+.zl-hero-pick{ display:flex; flex-direction:column; gap:.35rem; align-items:stretch; }.zl-hero-pick .zl-btn{ text-align:left; }
+.zl-check{ display:flex; gap:.45rem; align-items:flex-start; font-size:.78rem; }
+.zl-check input{ margin-top:.15rem; }
+
+.zl-selection-bar{
+  display:flex; align-items:center; gap:.5rem; flex-wrap:wrap;
+  padding:.45rem .6rem; border-radius:var(--radius-s);
+  background:var(--paper-3); border:1px solid var(--line-2);
+  font-size:.8rem; color:var(--ink-2);
+}
+.zl-selection-bar b{ color:var(--accent-ink); }
+
+.zl-wait{
+  font-size:.84rem; color:var(--ink-3); display:flex; align-items:center; gap:.4rem;
+}
+.zl-wait::before{ content:"⏳"; }
+
+/* ---- 起事 / 用计 的选牌面板 ---- */
+.zl-uprising,.zl-mote-ctl{
+  display:flex; flex-direction:column; gap:.5rem;
+}
+.zl-pick-row{
+  display:flex; align-items:center; gap:.5rem; flex-wrap:wrap;
+  font-size:.78rem; color:var(--ink-2);
+}
+.zl-pick-label{ font-weight:600; }
+.zl-pick-hint{ font-size:.76rem; color:var(--ink-3); }
+.zl-pick-row .zl-action-group{ gap:.35rem; }
+
+/* 预演结论条：能成 / 差几张 / 差神器，一眼可读 */
+.zl-verdict{
+  font-size:.82rem; line-height:1.5;
+  padding:.42rem .65rem; border-radius:var(--radius-s);
+  border:1px solid var(--line-2); background:var(--paper-2); color:var(--ink-2);
+  border-left-width:4px;
+}
+.zl-verdict.is-ok{ background:var(--teal-soft); border-color:#a9d6bd; color:#0b5d56; border-left-color:var(--teal); font-weight:600; }
+.zl-verdict.is-bad{ background:#fdeee8; border-color:#f0c3b0; color:#8a2c08; border-left-color:var(--accent); }
+.zl-verdict.is-idle{ opacity:.85; }
+
+/* ---------------------------------------------------------------- 最右：战报纵栏 */
+
+.zl-log-col{
+  grid-area:log;
+  min-width:0; min-height:0;
+  display:flex;
+}
+.zl-log-col .zl-dock-card{ flex:1; }
+/* 战报条目多，字号收一点，让一屏能看到更多行 */
+.zl-log-col .zl-log{ font-size:.76rem; }
+
+/* ---------------------------------------------------------------- 底部：议事 */
+
+.zl-chat-bar{
+  grid-area:chat;
+  display:flex; min-height:0; max-height:104px;
+}
+.zl-chat-bar .zl-dock-card{ flex:1; }
+.zl-dock-card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius-m);
+  padding:.5rem .7rem .55rem;
+  box-shadow:var(--shadow-1);
+  min-width:0; min-height:0;
+  display:flex; flex-direction:column;
+}
+.zl-dock-head{
+  display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+  margin-bottom:.3rem; padding-bottom:.25rem; border-bottom:1px dashed var(--line);
+}
+.zl-dock-head h3{ font-size:.74rem; letter-spacing:.16em; color:var(--ink-3); margin:0; }
+
+.zl-round-chip{
+  font-size:.7rem; color:var(--ink-3); white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.zl-log-latest{
+  font-size:.68rem; color:var(--accent-ink); background:var(--accent-soft);
+  padding:.05em .5em; border-radius:99px; white-space:nowrap; opacity:0;
+  transition:opacity .2s ease;
+}
+.zl-log-latest.is-on{ opacity:1; }
+
+/* 大厅：入座名单（开局前显示，开局后让位给牌桌） */
+.zl-lobby-seats{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius-m);
+  padding:.6rem .8rem .7rem;
+  box-shadow:var(--shadow-1);
+  flex:0 0 auto;
+}
+.zl-lobby-seats[hidden]{ display:none; }
+.zl-lobby-head{
+  display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+  margin-bottom:.4rem; padding-bottom:.3rem; border-bottom:1px dashed var(--line);
+}
+.zl-lobby-head h3{ margin:0; font-size:.78rem; letter-spacing:.16em; color:var(--ink-3); }
+.zl-seat-list{ display:flex; flex-direction:column; gap:.28rem; }
+.zl-seat-row{
+  display:flex; align-items:center; gap:.42rem; font-size:.79rem;
+  padding:.16rem .2rem; border-radius:6px;
+}
+.zl-seat-row.is-turn{ background:var(--accent-soft); }
+.zl-seat-row.is-seat-me{ font-weight:700; }
+.zl-seat-row.is-ai .zl-seat-name{ font-style:italic; }
+.zl-ai-tag{
+  flex:0 0 auto; font-size:.6rem; letter-spacing:.06em; font-weight:700;
+  padding:.02em .34em; border-radius:4px;
+  background:linear-gradient(160deg,#2b3a4a,#16222e); color:#8fd0ff;
+  border:1px solid rgba(120,190,255,.45);
+  font-variant-numeric:tabular-nums;
+}
+.zl-seat-kick{
+  flex:0 0 auto; width:18px; height:18px; line-height:16px; text-align:center;
+  font-size:.68rem; color:var(--ink-3);
+  background:transparent; border:1px solid var(--line-2); border-radius:4px;
+  cursor:pointer; padding:0; font-family:inherit;
+}
+.zl-seat-kick:hover{ color:var(--danger); border-color:var(--danger); background:rgba(185,28,28,.07); }
+.zl-seat-dot{ width:9px; height:9px; border-radius:50%; flex:0 0 auto; }
+.zl-seat-name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.zl-seat-vals{ font-size:.74rem; color:var(--ink-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.zl-seat-spect{ font-size:.74rem; color:var(--ink-3); margin-top:.18rem; }
+
+.zl-log{
+  margin:0; padding:0 .1rem 0 0; list-style:none;
+  flex:1; overflow-y:auto; min-height:0;
+  display:flex; flex-direction:column; gap:.2rem;
+  font-size:.78rem; color:var(--ink-2); line-height:1.55;
+  overscroll-behavior:contain;
+}
+.zl-log li{ padding-left:.7rem; position:relative; word-break:break-word; }
+.zl-log li::before{
+  content:""; position:absolute; left:.15rem; top:.58em;
+  width:4px; height:4px; border-radius:50%; background:var(--line-2);
+}
+.zl-log li.is-new{ color:var(--ink); font-weight:600; }
+.zl-log li.is-new::before{ background:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.zl-log:empty::after{ content:"还没有战报"; font-size:.76rem; color:var(--ink-3); }
+
+/* 州郡卡面：新条件叠加条（卡面图印的是旧条件，这里以引擎数据为准） */
+.zl-zhou-reqline{
+  position:absolute; left:0; right:0; bottom:0; z-index:2;
+  padding:.55rem .35rem .3rem;
+  background:linear-gradient(180deg, rgba(12,10,8,.0), rgba(10,8,6,.92) 38%, rgba(10,8,6,.97));
+  color:#f6ead0; font-size:.7rem; line-height:1.4; text-align:center;
+  letter-spacing:.01em; pointer-events:none;
+  border-radius:0 0 11px 11px;
+  border-top:1px solid rgba(220,190,130,.35);
+  text-shadow:0 1px 2px rgba(0,0,0,.85);
+}
+.zl-zhou-reqline b{ color:#ffd79a; font-weight:700; }
+
+.zl-dock-chat{ display:flex; flex-direction:column; min-height:0; }
+/* 议事条：横着用——左边滚动看话，右边随时能发 */
+.zl-chat-bar .zl-dock-chat{
+  flex-direction:row; align-items:stretch; gap:.7rem;
+}
+.zl-chat{
+  margin:0; padding:0; list-style:none;
+  flex:1; overflow-y:auto; min-height:0;
+  display:flex; flex-direction:column; gap:.24rem;
+  font-size:.77rem; line-height:1.5;
+  justify-content:flex-end;
+}
+.zl-chat li{ word-break:break-word; }
+.zl-chat .zl-chat-name{ color:var(--accent-ink); font-weight:600; }
+.zl-chat .zl-chat-sys{ color:var(--ink-3); font-size:.74rem; }
+.zl-chat:empty::after{ content:"帐中无人言语"; font-size:.76rem; color:var(--ink-3); }
+
+.zl-chat-form{ display:flex; gap:.35rem; flex:0 0 min(320px,38%); align-items:flex-end; margin:0; }
+.zl-chat-form input{
+  flex:1; min-width:0; padding:.4em .6em; font-size:.82rem; font-family:inherit;
+  background:var(--paper); border:1px solid var(--line-2); border-radius:var(--radius-s); color:var(--ink);
+}
+.zl-chat-form input:focus{ border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-soft); }
+.zl-chat-form .zl-btn{ min-height:32px; font-size:.8rem; padding:.3em .7em; }
+
+/* ---------------------------------------------------------------- toast */
+
+.zl-toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px);
+  max-width:min(92vw,440px);
+  padding:.6rem 1rem;
+  border-radius:var(--radius-m);
+  background:rgba(36,26,18,.94);
+  color:#fdf5e8;
+  font-size:.85rem; line-height:1.5;
+  box-shadow:0 12px 30px -12px rgba(0,0,0,.7);
+  opacity:0; pointer-events:none;
+  transition:opacity .22s ease, transform .22s ease;
+  z-index:100;
+  text-align:center;
+}
+.zl-toast.is-show{ opacity:1; transform:translate(-50%,0); }
+.zl-toast.is-err{ background:linear-gradient(180deg,#a62419,#7d1a11); }
+.zl-toast.is-ok{ background:linear-gradient(180deg,#15733f,#0f5530); }
+
+/* ---------------------------------------------------------------- 弹层 */
+
+.zl-modal{
+  position:fixed; inset:0; z-index:90;
+  display:grid; place-items:center;
+  background:rgba(40,26,12,.42);
+  backdrop-filter:blur(2px);
+  padding:1rem;
+}
+.zl-modal[hidden]{ display:none; }
+.zl-modal-card{
+  width:min(94vw,420px); max-height:82vh; overflow-y:auto;
+  background:var(--card);
+  border:1px solid var(--line-2);
+  border-radius:var(--radius-l);
+  padding:1.1rem 1.2rem;
+  box-shadow:var(--shadow-2);
+}
+.zl-modal-card h3{ font-size:1rem; margin-bottom:.55rem; }
+.zl-modal-body{ font-size:.86rem; color:var(--ink-2); line-height:1.6; }
+.zl-modal-actions{ display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; flex-wrap:wrap; }
+
+/* ---- 进场取名弹层 ---- */
+.zl-namegate{ z-index:100; }
+.zl-namegate-card{ width:min(94vw,400px); }
+.zl-namegate-head{ display:flex; align-items:center; gap:.7rem; margin-bottom:1rem; }
+.zl-namegate-seal{
+  flex:0 0 auto; width:44px; height:44px; display:grid; place-items:center;
+  font-family:var(--font); font-size:1.3rem; font-weight:700; color:#fff5ea;
+  background:radial-gradient(circle at 34% 30%, #cf4a17, #93300f);
+  border-radius:9px; border:2px solid #fdf5e6;
+  box-shadow:0 3px 10px -5px rgba(0,0,0,.75);
+}
+.zl-namegate-head h3{ font-size:1.06rem; margin:0 0 .12rem; letter-spacing:.06em; }
+.zl-namegate-sub{ font-size:.78rem; color:var(--ink-3); margin:0; line-height:1.5; }
+.zl-namegate-field{ display:block; margin-bottom:.4rem; }
+.zl-namegate-field span{ display:block; font-size:.76rem; color:var(--ink-2); margin-bottom:.3rem; }
+.zl-namegate-field input{
+  width:100%; font-family:inherit; font-size:.95rem; color:var(--ink);
+  padding:.55rem .7rem; border-radius:9px;
+  border:1px solid var(--line-2); background:var(--paper);
+}
+.zl-namegate-field input:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.zl-namegate-err{ font-size:.76rem; color:var(--danger); margin:.1rem 0 .2rem; }
+.zl-namegate .zl-modal-actions{ margin-top:1.1rem; }
+.zl-namegate .zl-btn-lg{ width:100%; justify-content:center; }
+
+/* ---------------------------------------------------------------- 响应式 */
+
+/* 中屏：四列收窄，左右诸侯卡改紧凑排版，牌桌仍然是「州郡居中」的环形 */
+@media (max-width:1280px){
+  .zl-layout{ grid-template-columns:180px minmax(0,1fr) 180px 226px; gap:.55rem; }
+  .zl-player{ padding:.5rem .55rem .55rem .65rem; }
+  .zl-player-name{ font-size:.92rem; }
+  .zl-player-stats{ font-size:.72rem; gap:.2rem .25rem; }
+  .zl-stat b{ font-size:.88rem; }
+  .zl-chat-bar{ max-height:96px; }
+}
+
+/* 中窄屏：诸侯横向排开，战报仍独占最右一列（不再掉到页面底部） */
+@media (max-width:1080px){
+  .zl-screen-room{ height:auto; min-height:100dvh; overflow:visible; }
+  .zl-layout{
+    grid-template-columns:minmax(0,1fr) 216px;
+    grid-template-areas:
+      "center log"
+      "left   log"
+      "right  log"
+      "chat   chat";
+    grid-template-rows:auto auto auto auto;
+    overflow:visible;
+  }
+  .zl-center{ min-height:auto; }
+  .zl-me-panel{ overflow:visible; }
+  .zl-seat-col{
+    flex-direction:row; flex-wrap:nowrap; justify-content:flex-start;
+    overflow-x:auto; overflow-y:hidden; padding-bottom:.25rem;
+    scroll-snap-type:x proximity;
+  }
+  .zl-seat-col .zl-player{ flex:0 0 196px; scroll-snap-align:start; }
+  /* 战报纵栏跨 center/left/right 三行，始终贴最右；滚动页面时保持可见 */
+  .zl-log-col{
+    min-height:0;
+    align-self:start;
+    position:sticky;
+    top:.55rem;
+    height:calc(100dvh - 1.1rem);
+    max-height:calc(100dvh - 1.1rem);
+  }
+  .zl-log-col .zl-log{ overflow-y:auto; min-height:0; }
+  .zl-chat-bar{ max-height:none; }
+  .zl-chat{ max-height:140px; }
+}
+
+/* 窄屏：州郡卡横向滑动条，手牌/按钮优先占首屏 */
+@media (max-width:900px){
+  .zl-layout{ padding:.55rem .5rem .9rem; gap:.55rem; }
+  .zl-zhou-row{
+    display:flex; flex-wrap:nowrap; gap:.5rem;
+    overflow-x:auto; padding-bottom:.15rem;
+    scroll-snap-type:x proximity;
+  }
+  .zl-zhou-row > *{ flex:0 0 122px; scroll-snap-align:start; }
+  .zl-zhou-reqline{ font-size:.56rem; padding:.35rem .25rem .22rem; }
+  .zl-me-panel{ padding:.55rem .6rem .7rem; }
+  .zl-me-body{ grid-template-columns:minmax(0,1fr); gap:.4rem; }
+  .zl-field-row,.zl-hand-row,.zl-mo-row{ justify-content:flex-start; }
+  .zl-me-meta{ margin-left:0; width:100%; }
+}
+
+@media (max-width:720px){
+  .zl-home-grid{ grid-template-columns:minmax(0,1fr); grid-template-areas:"create" "join" "rooms"; }
+  .zl-brand{ padding:.85rem 1rem; }
+  .zl-brand-mark{ width:44px; height:44px; font-size:1.35rem; }
+  .zl-nick{ margin-left:0; width:100%; }
+  .zl-nick input{ flex:1; width:auto; }
+
+  .zl-screen-room{ height:auto; min-height:100dvh; overflow:visible; }
+  .zl-topbar{ gap:.45rem; padding:.45rem .55rem; flex-wrap:wrap; }
+  .zl-tb-main{ flex:1; gap:.5rem; }
+  .zl-tb-room{ display:none; }
+  .zl-tb-label{ display:none; }
+  .zl-tb-status{ order:3; flex:1 0 100%; min-width:0; }
+  .zl-tb-right{ font-size:.68rem; }
+  .zl-hint{ font-size:.8rem; }
+  .zl-tb-code b{ font-size:.95rem; letter-spacing:.12em; }
+
+  .zl-card{ width:calc((100% - 1.2rem) / 3.4); min-width:0; min-height:86px; }
+  .zl-mo{ width:96px; min-width:0; }
+  .zl-seat-col .zl-player{ flex:0 0 168px; }
+  .zl-player-stats{ grid-template-columns:1fr 1fr; }
+
+  .zl-opt{ font-size:.8rem; padding:.4em .65em; }
+  .zl-btn{ min-height:36px; }
+  .zl-toast{ bottom:14px; }
+  /* 手机竖屏：主区过窄，改回单列堆叠，战报回到最下方 */
+  .zl-layout{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"center" "left" "right" "log" "chat";
+    grid-template-rows:auto auto auto minmax(0,220px) auto;
+  }
+  .zl-log-col{
+    position:static; height:auto; max-height:none; align-self:stretch;
+    min-height:180px;
+  }
+  .zl-log{ max-height:180px; }
+
+  /* 窄屏议事条改回竖排：输入框独占一行才好点 */
+  .zl-chat-bar .zl-dock-chat{ flex-direction:column; gap:.35rem; }
+  .zl-chat-form{ flex:0 0 auto; width:100%; }
+}
+
+@media (max-width:390px){
+  .zl-card{ width:calc((100% - 1.2rem) / 3.2); }
+  .zl-seat-vals{ font-size:.7rem; }
+}
+
+/* 触屏：去掉 hover 位移副作用 */
+@media (hover:none){
+  button.zl-card.is-selectable:hover,
+  button.zl-zhou.is-playable:hover,
+  button.zl-mo.is-selectable:hover{ transform:none; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms !important;
+    transition-duration:.001ms !important;
+    scroll-behavior:auto !important;
+  }
+}
