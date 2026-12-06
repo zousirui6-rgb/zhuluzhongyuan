@@ -838,14 +838,17 @@ function playerCardNode(v, p, opts) {
   const member = (v.members || []).find((m) => m.seat === p.seat && !m.isSpectator);
 
   const node = el('div', 'zl-player');
+  node.style.setProperty('--seat', (member && member.color) || '#8a7663');
   if (p.seat === o.turnSeat && v.phase === 'playing') node.classList.add('is-turn');
   if (member && !member.connected) node.classList.add('is-off');
   if (member) node.style.borderLeftColor = member.color;
 
+  node.appendChild(el('span', 'zl-pennant'));
+
   const head = el('div', 'zl-player-head');
   head.appendChild(el('span', 'zl-player-seat', labels[p.seat] || String(p.seat + 1)));
   head.appendChild(el('span', 'zl-player-name', p.name || '—'));
-  if (member && member.isHost) head.appendChild(el('span', 'zl-player-host', '👑'));
+  if (member && member.isHost) head.appendChild(iconNode('crown'));
   if (member && member.isAI) head.appendChild(el('span', 'zl-ai-tag', 'AI'));
   if (p.out) head.appendChild(el('span', 'zl-player-me-tag', '已退出'));
   node.appendChild(head);
@@ -871,17 +874,19 @@ function playerCardNode(v, p, opts) {
 
   // 名将收集：收成几组公开可见（对手据此判断你在攒什么）
   if (p.collectionCount > 0) {
-    const tag = el('div', 'zl-collect-tag', '🎖 名将 ×' + p.collectionCount);
+    const tag = el('div', 'zl-collect-tag');
+    tag.appendChild(iconNode('collection'));
+    tag.appendChild(el('span', '', ' 名将 ×' + p.collectionCount));
     tag.title = (p.collectionNames || []).join('、');
     node.appendChild(tag);
   }
 
   const stats = el('div', 'zl-player-stats');
-  stats.appendChild(stat('🌾', '粮', p.grain));  stats.appendChild(stat('🏯', '城', `${num(p.zhouCount)} 座`));
-  stats.appendChild(stat('🏆', '分', num(p.zhouValue)));
-  stats.appendChild(stat('🏺', '神器', p.artifacts));
-  stats.appendChild(stat('🃏', '手牌', p.handCount));
-  stats.appendChild(stat('📜', '计谋', p.moCount));
+  stats.appendChild(stat('grain', '粮', p.grain));  stats.appendChild(stat('city', '城', `${num(p.zhouCount)} 座`));
+  stats.appendChild(stat('score', '分', num(p.zhouValue)));
+  stats.appendChild(stat('relic', '神器', p.artifacts));
+  stats.appendChild(stat('hand', '手牌', p.handCount));
+  stats.appendChild(stat('mote', '计谋', p.moCount));
   node.appendChild(stats);
 
   const fieldBox = el('div', 'zl-player-field');
@@ -907,10 +912,17 @@ function playerCardNode(v, p, opts) {
 
 function stat(icon, label, value) {
   const s = el('span', 'zl-stat');
-  s.appendChild(el('span', '', icon));
-  s.appendChild(el('span', '', label));
+  s.appendChild(iconNode(icon));
+  s.appendChild(el('span', 'zl-stat-label', label));
   s.appendChild(el('b', '', typeof value === 'string' ? value : num(value)));
   return s;
+}
+
+/** 线描图标：图形定义在 style.css 的 .zl-ico-*（mask），颜色随字色 */
+function iconNode(name) {
+  const i = el('span', 'zl-ico' + (name ? ' zl-ico-' + name : ''));
+  i.setAttribute('aria-hidden', 'true');
+  return i;
 }
 
 // ------------------------------------------------------------------ 渲染：我的区域
@@ -926,10 +938,10 @@ function renderMe(v) {
   $('meTitle').textContent = me ? me.name || '我的行动' : v.me && v.me.isSpectator ? '观战中' : '我的行动';
   $('meMeta').innerHTML = '';
   if (me) {
-    $('meMeta').appendChild(stat('🌾', '粮', me.grain));
-    $('meMeta').appendChild(stat('🏯', '城', `${num(me.zhouCount)} 座 · ${num(me.zhouValue)} 分`));
-    $('meMeta').appendChild(stat('🏺', '神器', me.artifacts));
-    $('meMeta').appendChild(stat('🃏', '手牌', me.handCount));
+    $('meMeta').appendChild(stat('grain', '粮', me.grain));
+    $('meMeta').appendChild(stat('city', '城', `${num(me.zhouCount)} 座 · ${num(me.zhouValue)} 分`));
+    $('meMeta').appendChild(stat('relic', '神器', me.artifacts));
+    $('meMeta').appendChild(stat('hand', '手牌', me.handCount));
   }
 
   const moteNo = currentMoteNo(v);
@@ -1907,7 +1919,9 @@ function renderLobbyActions(bar, v) {
 
   const g = el('div', 'zl-action-group');
   if (isHost) {
-    const start = el('button', 'zl-btn zl-btn-primary', '⚔️ 开始对局');
+    const start = el('button', 'zl-btn zl-btn-primary');
+    start.appendChild(iconNode('sword'));
+    start.appendChild(el('span', '', ' 开始对局'));
     start.type = 'button';
     start.disabled = !v.config.canStart;
     start.addEventListener('click', async () => {
@@ -2041,15 +2055,20 @@ function renderSidebar(v) {
     const dot = el('span', 'zl-seat-dot');
     dot.style.background = m.color;
     row.appendChild(dot);
-    const nameText = (labels[m.seat] || m.seat + 1) + '· ' + m.name + (m.isHost ? ' 👑' : '');
-    row.appendChild(el('span', 'zl-seat-name', nameText));
+    const nameWrap = el('span', 'zl-seat-namewrap');
+    nameWrap.appendChild(el('span', 'zl-seat-name', (labels[m.seat] || m.seat + 1) + '· ' + m.name));
+    if (m.isHost) nameWrap.appendChild(iconNode('crown'));
+    row.appendChild(nameWrap);
     if (m.isAI) row.appendChild(el('span', 'zl-ai-tag', 'AI'));
 
     const gvp = g && g.players ? g.players.find((p) => p.seat === m.seat) : null;
     if (gvp) {
-      row.appendChild(
-        el('span', 'zl-seat-vals', `🌾${num(gvp.grain)} 🏯${num(gvp.zhouCount)}/${num(v.trigger)}`)
-      );
+      const vals = el('span', 'zl-seat-vals');
+      vals.appendChild(iconNode('grain'));
+      vals.appendChild(el('span', '', num(gvp.grain) + ' '));
+      vals.appendChild(iconNode('city'));
+      vals.appendChild(el('span', '', `${num(gvp.zhouCount)}/${num(v.trigger)}`));
+      row.appendChild(vals);
     } else {
       row.appendChild(el('span', 'zl-seat-vals', m.isAI ? '机器人' : (m.connected ? '在线' : '离线')));
     }

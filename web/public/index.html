@@ -10,6 +10,12 @@
 </head>
 <body>
 
+<!-- 战争背景：远山与烽火台（纯装饰，不参与布局） -->
+<div class="zl-scene" aria-hidden="true"></div>
+<div class="zl-embers" aria-hidden="true">
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+</div>
+
 <!-- ======================= 首页 ======================= -->
 <div id="home" class="zl-screen">
   <header class="zl-brand">
@@ -22,7 +28,7 @@
 
   <main class="zl-home-grid">
     <section class="zl-panel zl-create">
-      <h2><span aria-hidden="true">🏯</span> 开一桌</h2>
+      <h2><i class="zl-ico zl-ico-city" aria-hidden="true"></i> 开一桌</h2>
       <p class="zl-sub">报上名号，把房间号发给朋友，等人齐就开战。</p>
 
       <label class="zl-field">
@@ -64,7 +70,7 @@
     </section>
 
     <section class="zl-panel zl-join">
-      <h2><span aria-hidden="true">🎴</span> 入一局</h2>
+      <h2><i class="zl-ico zl-ico-hand" aria-hidden="true"></i> 入一局</h2>
       <p class="zl-sub">报上名号，拿到 6 位房间号就能坐下。</p>
       <label class="zl-field">
         <span>你的名号</span>
@@ -96,7 +102,7 @@
 
     <section class="zl-panel zl-rooms">
       <div class="zl-rooms-head">
-        <h2><span aria-hidden="true">🏮</span> 公开战场</h2>
+        <h2><i class="zl-ico zl-ico-score" aria-hidden="true"></i> 公开战场</h2>
         <button class="zl-btn zl-btn-mini" id="refreshRoomsBtn" type="button">刷新</button>
       </div>
       <div id="roomList" class="zl-room-list">

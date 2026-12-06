@@ -165,6 +165,7 @@ button{ font-family:inherit; }
 }
 .zl-panel h2{ font-size:1.16rem; display:flex; align-items:center; gap:.45rem; }
 .zl-panel h2 span{ font-family:var(--font); font-size:1.1em; }
+.zl-panel h2 .zl-ico{ width:1.3em; height:1.3em; }
 .zl-sub{ margin:.35rem 0 1rem; font-size:.82rem; color:var(--ink-3); }
 
 .zl-field{ display:block; margin-bottom:.9rem; }
@@ -184,31 +185,28 @@ button{ font-family:inherit; }
 
 .zl-trigger{ border:0; padding:0; margin:0 0 1.1rem; }
 .zl-trigger legend{ font-size:.78rem; color:var(--ink-2); padding:0 0 .35rem; letter-spacing:.03em; }
-.zl-trigger-opts{ display:flex; gap:.4rem; align-items:center; }
-.zl-trigger-opts label{ flex:1; cursor:pointer; min-width:0; }
-.zl-trigger-opts input{ position:absolute; opacity:0; width:0; height:0; }
-.zl-trigger-opts span{
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.05rem;
-  padding:.62rem .1rem .58rem;
-  background:var(--paper); border:1px solid var(--line-2); border-radius:var(--radius-s);
-  transition:all .14s ease;
-}
-.zl-trigger-opts b{ font-family:var(--font); font-size:1.12rem; color:var(--ink); line-height:1.1; }
-.zl-trigger-opts em{ font-style:normal; font-size:.66rem; color:var(--ink-3); }
-.zl-trigger-opts input:checked + span{
-  background:var(--accent-soft); border-color:var(--accent);
-  box-shadow:0 0 0 2px rgba(194,65,12,.15) inset;
-}
-.zl-trigger-opts input:checked + span b{ color:var(--accent-ink); }
-.zl-trigger-opts input:focus-visible + span{ outline:2.5px solid var(--accent); outline-offset:2px; }
+.zl-trigger-opts{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
 
-.zl-trigger-num{ display:flex; align-items:center; gap:.4rem; padding:.42rem .55rem;
-  background:var(--paper); border:1px solid var(--line-2); border-radius:var(--radius-s); }
-.zl-trigger-num input{ width:3.4rem; font-family:var(--font); font-size:1.05rem; font-weight:700;
-  text-align:center; border:0; background:transparent; color:var(--ink); padding:0; }
+/* 数字输入：+ / - 用原生步进，外观自己画，别让通用 input 样式把高度吃掉 */
+.zl-trigger-num{
+  display:flex; align-items:center; gap:.3rem;
+  padding:.3rem .55rem; min-height:40px;
+  background:var(--paper); border:1px solid var(--line-2); border-radius:var(--radius-s);
+}
+.zl-trigger-num input{
+  width:3.1rem; height:1.9em;
+  font-family:var(--font); font-size:1.12rem; font-weight:700; line-height:1.9em;
+  text-align:center; border:0; background:transparent; color:var(--ink); padding:0;
+  -moz-appearance:textfield; appearance:textfield;
+}
 .zl-trigger-num input:focus{ outline:none; }
-.zl-trigger-num span{ display:inline; padding:0; background:transparent; border:0; font-size:.8rem; color:var(--ink-2); }
-.zl-trigger-presets{ display:flex; gap:.35rem; }
+.zl-trigger-num input::-webkit-outer-spin-button,
+.zl-trigger-num input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+.zl-trigger-num span{ font-size:.8rem; color:var(--ink-2); }
+.zl-trigger-num:focus-within{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+
+.zl-trigger-presets{ display:flex; gap:.35rem; margin-left:auto; }
+.zl-trigger-presets .zl-btn{ min-width:38px; }
 .zl-trigger-hint{ margin:.45rem 0 0; font-size:.72rem; color:var(--ink-3); line-height:1.5; }
 
 .zl-rules{
@@ -1028,7 +1026,8 @@ button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var
 }
 .zl-seat-kick:hover{ color:var(--danger); border-color:var(--danger); background:rgba(185,28,28,.07); }
 .zl-seat-dot{ width:9px; height:9px; border-radius:50%; flex:0 0 auto; }
-.zl-seat-name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.zl-seat-namewrap{ flex:1; min-width:0; display:flex; align-items:center; gap:.25rem; }
+.zl-seat-name{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .zl-seat-vals{ font-size:.74rem; color:var(--ink-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .zl-seat-spect{ font-size:.74rem; color:var(--ink-3); margin-top:.18rem; }
 
@@ -1152,6 +1151,209 @@ button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var
 .zl-namegate-err{ font-size:.76rem; color:var(--danger); margin:.1rem 0 .2rem; }
 .zl-namegate .zl-modal-actions{ margin-top:1.1rem; }
 .zl-namegate .zl-btn-lg{ width:100%; justify-content:center; }
+
+/* ==========================================================================
+   v5.11 · 战争主题
+   ① 全站线描图标（mask 实现，颜色随字色，无外链）
+   ② 诸侯卡 = 城池：城垛墙头 + 座次旗 + 石砖纹理
+   ③ 背景：远山烽燧 + 升腾火星
+   ========================================================================== */
+
+/* ---------------- 图标定义 ---------------- */
+
+:root{
+  --i-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.8 11.2h10.4l.8 5.9a2.9 2.9 0 0 1-2.9 3.2H8.9a2.9 2.9 0 0 1-2.9-3.2z'/%3E%3Cpath d='M8.6 11.2 10 6.4h4l1.4 4.8'/%3E%3Cpath d='M8.8 11.2h6.4'/%3E%3C/svg%3E");
+  --i-city:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V6.6h4.6v3.6h6.8V6.6H20V20z'/%3E%3Cpath d='M4 20h16'/%3E%3Cpath d='M9.8 20v-3.2a2.2 2.2 0 0 1 4.4 0V20'/%3E%3C/svg%3E");
+  --i-score:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.4 21V3.2'/%3E%3Cpath d='M6.4 4.2h10.2l-2 3.6 2 3.6H6.4z'/%3E%3C/svg%3E");
+  --i-relic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.6 10.2h14.8c0 3.9-3.2 6.2-7.4 6.2s-7.4-2.3-7.4-6.2z'/%3E%3Cpath d='M4.6 10.2V7.8M19.4 10.2V7.8'/%3E%3Cpath d='M7.6 16.4V20M12 16.4V20M16.4 16.4V20'/%3E%3C/svg%3E");
+  --i-hand:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.6 7.2h8.6v12.6H4.6z'/%3E%3Cpath d='M8.4 3.6h9.2v12.2'/%3E%3C/svg%3E");
+  --i-mote:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4.4h12v15.2H6z'/%3E%3Cpath d='M9 8.6h6M9 12h6M9 15.4h3.6'/%3E%3C/svg%3E");
+  --i-crown:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.6 18.4h16.8L19.2 8.8l-4.2 3.6L12 5.4 8.8 12.4 4.6 8.8z'/%3E%3C/svg%3E");
+  --i-collection:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.7-5.2-2.8-5.2 2.8 1-5.7L3.6 9.7l5.8-.8z'/%3E%3C/svg%3E");
+  --i-sword:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.6 3.4 10 12l2 2 8.6-8.6z'/%3E%3Cpath d='M6.4 15.6 8.8 18M4.4 19.6l2.6-2.6'/%3E%3Cpath d='M9.6 6.4 6.8 9.2'/%3E%3C/svg%3E");
+  /* 城垛墙头（repeat-x 平铺） */
+  --wall:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10' viewBox='0 0 28 10'%3E%3Cpath fill='%23c0a67c' d='M0 3h4V0h4v3h4V0h4v3h4V0h4v3h4v7H0z'/%3E%3Cpath fill='%23a98d64' d='M0 8h28v2H0z' opacity='.55'/%3E%3C/svg%3E");
+}
+
+.zl-ico{
+  display:inline-block; width:1.12em; height:1.12em; flex:0 0 auto;
+  background-color:currentColor;
+  -webkit-mask:var(--m) center / contain no-repeat;
+  mask:var(--m) center / contain no-repeat;
+  vertical-align:-.15em;
+}
+.zl-ico-grain{ --m:var(--i-grain); color:#a4701a; }
+.zl-ico-city{ --m:var(--i-city); color:#7d5b39; }
+.zl-ico-score{ --m:var(--i-score); color:#b03a25; }
+.zl-ico-relic{ --m:var(--i-relic); color:#8a6a24; }
+.zl-ico-hand{ --m:var(--i-hand); color:#7a5230; }
+.zl-ico-mote{ --m:var(--i-mote); color:#5d4a8a; }
+.zl-ico-crown{ --m:var(--i-crown); color:#b7791f; width:.95em; height:.95em; }
+.zl-ico-collection{ --m:var(--i-collection); color:#8a5ea8; width:.95em; height:.95em; }
+.zl-ico-sword{ --m:var(--i-sword); color:currentColor; }
+.zl-btn-primary .zl-ico-sword{ color:#fff3e2; }
+
+/* 数值条：图标、标签、数字三者居中对齐 */
+.zl-stat{ align-items:center; gap:.3em; }
+.zl-stat-label{ color:var(--ink-2); }
+
+/* ---------------- 诸侯卡：城池 ---------------- */
+
+.zl-player{
+  position:relative;
+  padding:1.3rem .7rem .65rem .8rem;
+  border:1px solid #d8c7a9;
+  border-left-width:4px;
+  border-radius:6px 6px var(--radius-m) var(--radius-m);
+  background:
+    radial-gradient(120% 70% at 50% -12%, rgba(255,255,255,.85), transparent 62%),
+    repeating-linear-gradient(0deg, rgba(110,86,58,.055) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(90deg, rgba(110,86,58,.045) 0 1px, transparent 1px 26px),
+    linear-gradient(180deg,#fffdf8,#f7eeda);
+  box-shadow:0 1px 0 #fff inset, 0 10px 20px -16px rgba(72,48,22,.75);
+}
+/* 墙头：城垛一圈，卡片像一段城墙 */
+.zl-player::after{
+  content:""; position:absolute; left:-1px; right:-1px; top:-1px; height:15px; z-index:1;
+  border-radius:5px 5px 0 0;
+  /* 垛口（上 6px 的齿）+ 墙身（下 9px 的实体） */
+  background:
+    repeating-linear-gradient(90deg, #a98b5f 0 6px, transparent 6px 12px) 0 0 / 100% 6px no-repeat,
+    linear-gradient(180deg, #9d7f52 0%, #b69869 100%) 0 6px / 100% 9px no-repeat;
+  box-shadow:0 3px 5px -3px rgba(90,64,32,.55);
+  pointer-events:none;
+}
+/* 座次旗：右上角一面小旗，颜色就是这位诸侯的座色 */
+.zl-pennant{
+  position:absolute; right:.95rem; top:-3px; width:2px; height:16px; z-index:2;
+  background:linear-gradient(180deg,#6f5a3c,#8a7250);
+  border-radius:1px;
+}
+.zl-pennant::after{
+  content:""; position:absolute; left:2px; top:1px;
+  width:0; height:0;
+  border-top:5px solid transparent;
+  border-bottom:5px solid transparent;
+  border-left:11px solid var(--seat, #8a7663);
+  filter:drop-shadow(0 1px 1px rgba(60,40,20,.35));
+}
+.zl-player.is-turn::before{ z-index:2; }
+.zl-player.is-turn{ border-top-color:var(--accent); }
+.zl-player.is-turn::after{ opacity:1; }
+
+/* ---------------- 我的城池（中央行动台） ---------------- */
+
+.zl-me-panel{
+  position:relative;
+  padding-top:1.35rem;
+  border:1px solid #d8c7a9;
+  border-radius:7px 7px var(--radius-l) var(--radius-l);
+  background:
+    radial-gradient(90% 55% at 50% -10%, rgba(255,255,255,.9), transparent 64%),
+    repeating-linear-gradient(0deg, rgba(110,86,58,.04) 0 1px, transparent 1px 14px),
+    linear-gradient(180deg,#fffdf9,#f9f0de);
+}
+.zl-me-panel::before{
+  content:""; position:absolute; left:-1px; right:-1px; top:-1px; height:16px; z-index:1;
+  border-radius:6px 6px 0 0;
+  background:
+    repeating-linear-gradient(90deg, #a98b5f 0 7px, transparent 7px 14px) 0 0 / 100% 6px no-repeat,
+    linear-gradient(180deg, #9d7f52 0%, #b69869 100%) 0 6px / 100% 10px no-repeat;
+  box-shadow:0 3px 5px -3px rgba(90,64,32,.5);
+  pointer-events:none;
+}
+
+/* 三格标签各配一枚图标：城墙列兵 / 帐中手牌 / 锦囊 */
+.zl-cell > .zl-mini-label::before{
+  content:""; flex:0 0 auto; width:1.02em; height:1.02em;
+  background:currentColor; opacity:.72;
+  -webkit-mask:var(--m) center / contain no-repeat;
+  mask:var(--m) center / contain no-repeat;
+}
+.zl-field-wrap > .zl-mini-label{ --m:var(--i-city); }
+.zl-hand-wrap > .zl-mini-label{ --m:var(--i-hand); }
+.zl-mo-wrap > .zl-mini-label{ --m:var(--i-mote); }
+/* 三格本身也做成小一号的「城墙格子」 */
+.zl-cell{
+  border-color:#d9c8ab;
+  border-left-width:4px;
+  background:
+    repeating-linear-gradient(0deg, rgba(110,86,58,.035) 0 1px, transparent 1px 11px),
+    linear-gradient(180deg,#fffdf8,#f8f0e0);
+}
+
+/* ---------------- 毡面：城下火光 ---------------- */
+
+.zl-zhou-panel{
+  background:
+    radial-gradient(72% 46% at 50% -8%, rgba(255,152,64,.17), transparent 72%),
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.13), transparent 62%),
+    radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.42), transparent 62%),
+    linear-gradient(160deg, var(--felt), var(--felt-2));
+}
+.zl-topbar{ position:relative; }
+.zl-topbar::after{
+  content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px;
+  background:linear-gradient(90deg, transparent, rgba(163,53,43,.5) 22%, rgba(183,121,31,.45) 62%, transparent);
+  opacity:.55; pointer-events:none;
+}
+
+/* ---------------- 背景：远山烽燧 + 火星 ---------------- */
+
+.zl-screen{ position:relative; z-index:1; }
+
+.zl-scene{
+  position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+  background:
+    radial-gradient(120% 60% at 50% 120%, rgba(190,110,50,.10), transparent 70%),
+    radial-gradient(90% 50% at 14% 100%, rgba(214,120,50,.10), transparent 72%);
+}
+.zl-scene::before{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:44vh;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 320' preserveAspectRatio='none'%3E%3Cpath fill='%23241a12' d='M0 320V212l96-52 74 30 82-64 92 44 76-58 84 52 70-36 88 62 96-70 84 40 92-26 86 54 96-42 82 28 88-58 96 46 84-24 92 40 96-28 76 22v148z'/%3E%3Cpath fill='%23241a12' opacity='.55' d='M0 320V262l120 22 140-34 150 28 160-40 150 34 170-26 160 38 170-30 150 24 170-34 150 26 160-18 180 30v120z'/%3E%3Cpath fill='%23241a12' d='M318 232v-66h8v-14h16v14h8v66z'/%3E%3Cpath fill='%23241a12' d='M1216 232v-54h7v-12h14v12h7v54z'/%3E%3C/svg%3E") bottom center / 100% 100% no-repeat;
+  opacity:.16;
+}
+.zl-scene::after{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:40vh;
+  background:
+    radial-gradient(210px 150px at 20% 88%, rgba(255,158,72,.26), transparent 70%),
+    radial-gradient(170px 120px at 78% 92%, rgba(255,132,58,.18), transparent 72%);
+  animation:zl-beacon 7s ease-in-out infinite alternate;
+}
+@keyframes zl-beacon{
+  from{ opacity:.75; }
+  to{ opacity:1; }
+}
+
+.zl-embers{
+  position:fixed; inset:0; z-index:6; pointer-events:none; overflow:hidden;
+}
+.zl-embers i{
+  position:absolute; bottom:-10px;
+  width:2px; height:2px; border-radius:50%;
+  background:#eaa64f;
+  box-shadow:0 0 6px 1px rgba(234,166,79,.55);
+  opacity:0;
+  animation:zl-ember 16s linear infinite;
+}
+.zl-embers i:nth-child(1){ left:8%;  animation-delay:0s;    animation-duration:17s; }
+.zl-embers i:nth-child(2){ left:17%; animation-delay:3.5s;  animation-duration:21s; }
+.zl-embers i:nth-child(3){ left:26%; animation-delay:7s;    animation-duration:15s; }
+.zl-embers i:nth-child(4){ left:38%; animation-delay:1.5s;  animation-duration:23s; }
+.zl-embers i:nth-child(5){ left:49%; animation-delay:9s;    animation-duration:18s; }
+.zl-embers i:nth-child(6){ left:58%; animation-delay:5s;    animation-duration:20s; }
+.zl-embers i:nth-child(7){ left:67%; animation-delay:12s;   animation-duration:16s; }
+.zl-embers i:nth-child(8){ left:74%; animation-delay:2.5s;  animation-duration:22s; }
+.zl-embers i:nth-child(9){ left:83%; animation-delay:8s;    animation-duration:19s; }
+.zl-embers i:nth-child(10){ left:91%; animation-delay:4.5s; animation-duration:24s; }
+.zl-embers i:nth-child(11){ left:44%; animation-delay:14s;  animation-duration:17s; }
+.zl-embers i:nth-child(12){ left:63%; animation-delay:11s;  animation-duration:21s; }
+@keyframes zl-ember{
+  0%   { transform:translate3d(0,0,0) scale(.8); opacity:0; }
+  10%  { opacity:.42; }
+  55%  { opacity:.30; }
+  100% { transform:translate3d(26px,-70vh,0) scale(.4); opacity:0; }
+}
 
 /* ---------------------------------------------------------------- 响应式 */
 
