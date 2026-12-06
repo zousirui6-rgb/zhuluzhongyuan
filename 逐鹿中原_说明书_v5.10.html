@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>逐鹿中原 · 说明书 v5.10</title>
+<style>
+  :root{
+    --paper:#f7f2e7;
+    --paper-2:#fbf7ef;
+    --ink:#241f1a;
+    --ink-2:#4a423a;
+    --ink-3:#7a6f63;
+    --line:#d9cfbe;
+    --red:#a3352b;
+    --red-soft:#c8624f;
+    --green:#2f4a3f;
+    --gold:#9a7838;
+    --shadow:0 1px 0 #fff inset;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #fffdf7 0%, transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:"Songti SC","STSong","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;
+    font-size:15.5px;
+    line-height:1.85;
+    letter-spacing:.01em;
+  }
+  .sheet{
+    max-width:860px;
+    margin:0 auto;
+    padding:0 34px 90px;
+  }
+
+  /* ---------- 封面 ---------- */
+  .cover{
+    margin:0 -34px 52px;
+    padding:78px 34px 54px;
+    text-align:center;
+    position:relative;
+    background:
+      linear-gradient(180deg, rgba(163,53,43,.05), rgba(163,53,43,0) 70%),
+      var(--paper-2);
+    border-bottom:1px solid var(--line);
+  }
+  .cover::after{
+    content:"";
+    position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);
+    width:120px;height:2px;background:var(--red);
+  }
+  .seal{
+    display:inline-block;
+    border:2px solid var(--red);
+    color:var(--red);
+    padding:4px 12px;
+    font-size:12px;
+    letter-spacing:.35em;
+    text-indent:.35em;
+    margin-bottom:26px;
+  }
+  h1{
+    font-size:54px;
+    margin:0 0 10px;
+    letter-spacing:.14em;
+    text-indent:.14em;
+    font-weight:600;
+    line-height:1.2;
+  }
+  .sub{
+    font-size:15px;
+    letter-spacing:.5em;
+    text-indent:.5em;
+    color:var(--ink-3);
+    margin-bottom:26px;
+  }
+  .meta{
+    display:flex;justify-content:center;flex-wrap:wrap;gap:10px;
+    margin-bottom:30px;
+  }
+  .meta span{
+    font-size:12.5px;color:var(--ink-2);
+    border:1px solid var(--line);
+    padding:3px 11px;border-radius:2px;
+    background:#fffdf8;
+  }
+  .quote{
+    font-size:16px;color:var(--ink-2);
+    max-width:520px;margin:0 auto;
+    line-height:1.9;
+  }
+  .quote::before{content:"「";color:var(--red-soft);}
+  .quote::after{content:"」";color:var(--red-soft);}
+
+  /* ---------- 章节 ---------- */
+  section{margin:0 0 54px;}
+  h2{
+    font-size:22px;
+    margin:0 0 22px;
+    padding-bottom:12px;
+    border-bottom:1px solid var(--line);
+    letter-spacing:.06em;
+    font-weight:600;
+    position:relative;
+  }
+  h2 .no{
+    color:var(--red);
+    font-size:13px;
+    letter-spacing:.2em;
+    margin-right:12px;
+    vertical-align:2px;
+    font-weight:600;
+  }
+  h3{
+    font-size:16.5px;
+    margin:30px 0 12px;
+    color:var(--ink);
+    letter-spacing:.03em;
+    padding-left:11px;
+    border-left:3px solid var(--red);
+    line-height:1.4;
+  }
+  h4{
+    font-size:15px;margin:20px 0 8px;color:var(--green);letter-spacing:.02em;
+  }
+  p{margin:0 0 13px;}
+  ul,ol{margin:0 0 14px;padding-left:1.35em;}
+  li{margin:0 0 7px;}
+  strong{font-weight:600;color:#1d1915;}
+  em{font-style:normal;color:var(--red);font-weight:600;}
+  .k{color:var(--red);font-weight:600;}
+
+  /* ---------- 表格 ---------- */
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin:14px 0 20px;
+    font-size:14.5px;
+    background:#fffdf9;
+  }
+  th,td{
+    border:1px solid var(--line);
+    padding:9px 12px;
+    text-align:left;
+    vertical-align:top;
+    line-height:1.7;
+  }
+  th{
+    background:#f1eadb;
+    font-weight:600;
+    color:var(--ink);
+    letter-spacing:.03em;
+    white-space:nowrap;
+  }
+  tbody tr:nth-child(even) td{background:#fdfaf3;}
+  td.c,th.c{text-align:center;}
+  .small td,.small th{font-size:13.5px;padding:7px 10px;}
+
+  /* ---------- 提示块 ---------- */
+  .note,.warn,.key{
+    padding:14px 18px;
+    margin:18px 0 22px;
+    background:#fffdf8;
+    border-left:3px solid var(--green);
+    font-size:14.5px;
+    line-height:1.8;
+    color:var(--ink-2);
+  }
+  .warn{border-left-color:var(--red);background:#fdf6f2;}
+  .key{border-left-color:var(--gold);background:#fdfaf0;}
+  .note b,.warn b,.key b{color:var(--ink);}
+  .note .t,.warn .t,.key .t{
+    display:block;
+    font-size:12px;
+    letter-spacing:.22em;
+    color:var(--green);
+    margin-bottom:6px;
+    font-weight:600;
+  }
+  .warn .t{color:var(--red);}
+  .key .t{color:var(--gold);}
+
+  /* ---------- 三选一卡片 ---------- */
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 24px;}
+  .act{
+    border:1px solid var(--line);
+    background:#fffdf9;
+    padding:16px 15px;
+  }
+  .act .n{
+    font-size:11.5px;letter-spacing:.3em;color:var(--red);margin-bottom:6px;
+  }
+  .act .h{font-size:16px;font-weight:600;margin-bottom:8px;letter-spacing:.04em;}
+  .act p{font-size:13.5px;color:var(--ink-2);margin:0;line-height:1.75;}
+
+  /* ---------- 链条示意 ---------- */
+  .chain{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    margin:8px 0 4px;
+  }
+  .cardx{
+    display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+    width:56px;height:74px;
+    border:1px solid var(--line);
+    background:#fffdf9;
+    font-size:13px;line-height:1.35;
+    box-shadow:0 1px 2px rgba(60,45,25,.07);
+  }
+  .cardx .f{font-size:10px;letter-spacing:.1em;color:var(--ink-3);}
+  .cardx .nm{font-size:14px;font-weight:600;}
+  .cardx .ty{font-size:10px;color:var(--red);letter-spacing:.1em;}
+  .arrow{color:var(--ink-3);font-size:15px;}
+  .badge{
+    font-size:10.5px;color:var(--green);
+    border:1px solid #cdd8cf;background:#f2f6f2;
+    padding:1px 6px;border-radius:2px;
+    white-space:nowrap;
+  }
+  .badge.off{color:#8a4a3c;border-color:#e0cbc5;background:#fbf1ee;}
+  .badge.mix{color:var(--gold);border-color:#e3d6b6;background:#faf5e8;}
+
+  /* ---------- 互坑分类 ---------- */
+  .arsenal{display:grid;gap:0;margin:18px 0 8px;}
+  .arm{
+    display:grid;grid-template-columns:118px 1fr;
+    border-top:1px solid var(--line);
+    padding:16px 0;
+  }
+  .arm:last-child{border-bottom:1px solid var(--line);}
+  .arm .tag{
+    font-size:14px;font-weight:600;letter-spacing:.06em;
+    color:var(--red);
+    padding-top:2px;
+  }
+  .arm .tag small{
+    display:block;font-size:11px;color:var(--ink-3);letter-spacing:.14em;
+    font-weight:400;margin-top:4px;
+  }
+  .arm .body{font-size:14.5px;line-height:1.8;color:var(--ink-2);}
+  .arm .body b{color:var(--ink);}
+  .arm .body .cards{
+    font-size:13.5px;color:var(--ink);margin-top:6px;
+  }
+  .arm .body .cards code{
+    font-family:inherit;
+    background:#f3ecdd;
+    border:1px solid #e2d8c4;
+    padding:0 6px;
+    margin:0 2px 3px 0;
+    display:inline-block;
+    font-size:13px;
+    color:#584c3c;
+  }
+
+  /* ---------- 剧本 ---------- */
+  .scene{
+    border:1px solid var(--line);
+    background:#fffdf9;
+    padding:18px 20px;
+    margin:0 0 16px;
+  }
+  .scene .st{
+    font-size:15px;font-weight:600;margin-bottom:8px;letter-spacing:.03em;
+  }
+  .scene .st span{
+    color:var(--red);font-size:12px;letter-spacing:.2em;margin-right:9px;
+  }
+  .scene p{font-size:14.5px;margin:0 0 8px;color:var(--ink-2);}
+  .scene p:last-child{margin-bottom:0;}
+  .scene .lv{
+    display:inline-block;font-size:11px;letter-spacing:.14em;
+    border:1px solid var(--line);color:var(--ink-3);
+    padding:0 7px;margin-left:8px;vertical-align:2px;
+  }
+
+  /* ---------- 速查 ---------- */
+  .cheat{
+    border:1px solid var(--ink-3);
+    padding:22px 24px;
+    background:#fffdf7;
+  }
+  .cheat h3{border:none;padding:0;margin:0 0 14px;font-size:17px;}
+  .cheat dl{display:grid;grid-template-columns:96px 1fr;gap:6px 14px;margin:0;font-size:14.5px;}
+  .cheat dt{color:var(--red);font-weight:600;letter-spacing:.04em;}
+  .cheat dd{margin:0;color:var(--ink-2);}
+
+  .foot{
+    margin-top:64px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--ink-3);text-align:center;letter-spacing:.08em;
+  }
+
+  @media print{
+    body{background:#fff;font-size:10.5pt;line-height:1.7;}
+    .sheet{max-width:none;padding:0;}
+    .cover{margin:0 0 18mm;padding:28mm 0 16mm;background:#fff;}
+    section{page-break-inside:auto;}
+    h2{page-break-after:avoid;}
+    h3,h4{page-break-after:avoid;}
+    table,.scene,.cheat,.arsenal{page-break-inside:avoid;}
+    .pagebreak{page-break-before:always;}
+    a{color:inherit;text-decoration:none;}
+  }
+  @page{size:A4;margin:16mm 15mm;}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <!-- ================= 封面 ================= -->
+  <header class="cover">
+    <div class="seal">说明书</div>
+    <h1>逐鹿中原</h1>
+    <div class="sub">三国 · 聚会 · 运筹</div>
+    <div class="meta">
+      <span>3–6 人</span>
+      <span>40–50 分钟</span>
+      <span>12 岁以上</span>
+      <span>10 分钟学会</span>
+      <span>规则 v5.10</span>
+    </div>
+    <p class="quote">乱世之中，光有一身蛮力，成不了事。真正的高手，一手连着一手。</p>
+  </header>
+
+  <!-- ================= 1 ================= -->
+  <section>
+    <h2><span class="no">壹</span>一分钟看懂</h2>
+
+    <p>你是一方诸侯。手里只有 <b>3 张人物牌</b>，每回合只能做 <b>一件事</b>。天下摆在桌上的是三十六座州郡，每座都写着「我要哪些人」——凑齐了，把兵押上去，城就是你的。</p>
+
+    <p>但这游戏真正的意思在另一层：<b>打出去的牌不会消失，它们留在你面前，成为你的兵。</b>出牌是攒兵，起事是用兵。你每回合都在「再攒一张」和「现在就打」之间做选择，而这个选择，全桌都看得见。</p>
+
+    <div class="actions">
+      <div class="act">
+        <div class="n">行动 一</div>
+        <div class="h">弃牌换粮</div>
+        <p>弃任意张手牌或面前区的牌，每张换 1 粮。摆满 13 张时，这是唯一的出路。</p>
+      </div>
+      <div class="act">
+        <div class="n">行动 二</div>
+        <div class="h">出牌连锁</div>
+        <p>打一张牌进面前区；能接就继续接。接得漂亮，粮和计谋卡自己就来了。</p>
+      </div>
+      <div class="act">
+        <div class="n">行动 三</div>
+        <div class="h">起事</div>
+        <p>从面前区挑牌凑条件，弃掉它们，占领州郡得分。这是<b>唯一</b>的得分方式。</p>
+      </div>
+    </div>
+
+    <div class="key">
+      <span class="t">三条铁律</span>
+      ① 每回合只做一个行动，手牌结束时永远补到 3 张。<br>
+      ② 出牌留在面前区，只有起事才会消耗它们。<br>
+      ③ 正常出完牌，当回合<b>不能</b>起事——除非再花 2 粮「连锁起事」。
+    </div>
+
+    <p>谁先占到触发值那么多座城（默认 7 座），就进入<b>最后一轮</b>：全桌再各走一次，然后算分。分高者称王；最先达标的人额外 <b>+3 分</b>。</p>
+  </section>
+
+  <!-- ================= 2 ================= -->
+  <section class="pagebreak">
+    <h2><span class="no">贰</span>一个回合怎么走</h2>
+
+    <h3>开局</h3>
+    <table class="small">
+      <tbody>
+        <tr><th style="width:110px">每人</th><td>3 张人物牌 ＋ 2 粮草 ＋ 1 张计谋卡</td></tr>
+        <tr><th>中央</th><td>正面朝上摆 4 张州郡牌，其余作牌堆</td></tr>
+        <tr><th>触发值</th><td>开局商定，4–24 座，默认 7 座。想快就调小，想打长就调大</td></tr>
+        <tr><th>面前区</th><td>每人面前留一块地方，摆打出的牌，上限 13 张</td></tr>
+      </tbody>
+    </table>
+
+    <h3>你的回合，按这个顺序</h3>
+    <ol>
+      <li><b>选一个行动</b>（弃牌换粮 / 出牌连锁 / 起事）。</li>
+      <li><b>计谋卡随时打</b>，不占行动，想插在哪一步都行。</li>
+      <li><b>回合结束补牌</b>：手牌补到 3 张（多了弃到 3 张）。<b>回合开始不摸牌。</b></li>
+    </ol>
+
+    <h4>为什么「回合开始不摸牌」很重要</h4>
+    <p>因为摸牌被挪到了回合<b>结束</b>。这意味着：你摸到什么，是给<b>下一回合</b>用的，本回合你只能用手上现有的 3 张。手里全是杂牌时，你没有「再摸一张试试」的退路——只能弃牌换粮，或者硬着头皮铺出去。这条规则把「烂手牌」变成一个必须处理的问题，而不是等一等就过去的小事。</p>
+
+    <h3>连锁起事：花 2 粮买一个回合</h3>
+    <p>正常流程里，出牌和起事是两回合的事。但如果你<b>本回合已经出过牌</b>，可以再花 <b>2 粮草</b>，立刻用面前区（含刚打出的牌）起事一次。每回合最多 1 次。</p>
+    <p>这 2 粮买的不是「一次起事」——起事本来就不要钱。它买的是<b>时间</b>：把「攒兵 → 用兵」压进同一个回合，抢在别人前面把城拿走。所以越是接近终局，这 2 粮越值钱。</p>
+
+    <h3>每个大轮重新排位：落后的人先动</h3>
+    <p>一个大轮 = 在场每人各行动一次。下一个大轮开始前，按这个顺序排先后：</p>
+    <table class="small">
+      <thead><tr><th style="width:60px">顺序</th><th>判据</th><th>方向</th></tr></thead>
+      <tbody>
+        <tr><td class="c">1</td><td>粮草</td><td>多的先</td></tr>
+        <tr><td class="c">2</td><td>已占州郡</td><td>少的先</td></tr>
+        <tr><td class="c">3</td><td>面前区牌数</td><td>少的先</td></tr>
+        <tr><td class="c">4</td><td>计谋卡</td><td>少的先</td></tr>
+        <tr><td class="c">5</td><td>仍相同</td><td>上一轮倒序</td></tr>
+      </tbody>
+    </table>
+    <p>唯一「多的先」的是粮草，其余全是「少的先」。这是一套明确的<b>落后补偿</b>：领先的人后手，落后的先手。它决定了这局不会出现「一个人滚雪球，其他人干看着」——但代价是，你必须习惯<b>领先之后反而被动</b>。</p>
+  </section>
+
+  <!-- ================= 3 ================= -->
+  <section class="pagebreak">
+    <h2><span class="no">叁</span>连锁：这游戏的心脏</h2>
+
+    <p><b>连锁</b>就是连续打出的牌，后一张与前一张「势力相同」或「类型相同」。听着简单，但有一条极关键的限定：</p>
+
+    <div class="warn">
+      <span class="t">整条只能锁一种维度</span>
+      要么<b>全部同势力</b>（类型可以不同），要么<b>全部同类型</b>（势力可以不同）。<br>
+      不能前两张靠「同势力」接、后两张靠「同类型」接——那不是连锁，是钻空子。
+    </div>
+
+    <h3>三种接法，三种代价</h3>
+    <table>
+      <thead><tr><th style="width:120px">接法</th><th style="width:150px">条件</th><th>奖励</th><th style="width:150px">代价</th></tr></thead>
+      <tbody>
+        <tr><td><b>全连锁</b></td><td>同势力 <em>且</em> 同类型</td><td>武 → <b>+1 粮</b>；文 / 谋 → <b>抽 1 计谋卡</b></td><td>最难凑，牌库里同时满足的人不多</td></tr>
+        <tr><td><b>半连锁</b></td><td>同势力 <em>或</em> 同类型</td><td>无</td><td>白铺一张，但能把杂牌变成兵</td></tr>
+        <tr><td><b>强连锁</b></td><td>两项都不同</td><td>无，且不算完美连锁</td><td>花 <b>2 粮</b>硬接</td></tr>
+      </tbody>
+    </table>
+
+    <h4>看一眼就懂的例子</h4>
+    <div class="chain">
+      <span class="cardx"><span class="f">魏</span><span class="nm">张辽</span><span class="ty">武</span></span>
+      <span class="arrow">→</span>
+      <span class="cardx"><span class="f">魏</span><span class="nm">许褚</span><span class="ty">武</span></span>
+      <span class="badge">全连锁 +1 粮</span>
+      <span class="arrow">→</span>
+      <span class="cardx"><span class="f">魏</span><span class="nm">典韦</span><span class="ty">武</span></span>
+      <span class="badge">全连锁 +1 粮</span>
+    </div>
+    <p style="font-size:13.5px;color:#7a6f63;margin-top:6px">三张全连锁 = <b>完美连锁</b>，额外得 <b>1 个神器</b>。这是本回合能打出的上限（手牌最多 3 张）。</p>
+
+    <div class="chain" style="margin-top:18px">
+      <span class="cardx"><span class="f">魏</span><span class="nm">张辽</span><span class="ty">武</span></span>
+      <span class="arrow">→</span>
+      <span class="cardx"><span class="f">蜀</span><span class="nm">关羽</span><span class="ty">武</span></span>
+      <span class="badge">半连锁（同类型）</span>
+      <span class="arrow">→</span>
+      <span class="cardx"><span class="f">吴</span><span class="nm">甘宁</span><span class="ty">武</span></span>
+      <span class="badge">半连锁（同类型）</span>
+    </div>
+    <p style="font-size:13.5px;color:#7a6f63;margin-top:6px">整条锁「武」这个类型，能接的牌最多，但一张奖励都拿不到。</p>
+
+    <h3>选维度，就是选这局怎么打</h3>
+    <p>牌库是<b>每势力 13 武 + 7 文 + 7 谋</b>。这个配比直接决定了两条路的性格：</p>
+    <table class="small">
+      <thead><tr><th style="width:90px">维度</th><th style="width:120px">可选池子</th><th>是什么体感</th></tr></thead>
+      <tbody>
+        <tr><td><b>同势力</b></td><td>该势力 27 张</td><td>池子大、接得上，但你被锁死在一个国家里。别人一眼看出你要什么，抢牌、拆牌有的放矢</td></tr>
+        <tr><td><b>同类型</b></td><td>武 52 / 文 28 / 谋 28</td><td>武链几乎不会断，文谋链屈指可数。走武是「稳」，走文谋是「赌」——但文谋全连锁给的是计谋卡，那才是互坑的弹药</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <span class="t">一个常被忽略的事实</span>
+      全连锁给的东西是<b>不对称</b>的：武给粮（发展），文谋给计谋卡（杀伤）。<br>
+      所以「我该连什么」不只是凑不凑得齐的问题，而是<b>我这一局想当建设者，还是想当搅局者</b>。
+    </div>
+
+    <h3>面前区 13 张上限：逼你做决定</h3>
+    <p>面前区最多放 13 张。摆满之后<b>不能再出牌</b>，只能先起事，或者用「弃牌换粮」清位（这一样要花掉一个行动，也就是「这回合清、下回合打」）。</p>
+    <p>为什么要有这条？没有上限时，玩家会把整副牌都堆在桌上，起事变成纯堆量，凑阵容的谜题就没了。13 张大约是四座大城的分量——它刚好卡在「再攒一轮就够」和「再不腾位置就打不出去」之间。</p>
+
+    <div class="warn">
+      <span class="t">摆满 ≠ 安全</span>
+      面前区的牌是<b>已经花掉的行动</b>。被计谋弃掉一张，你损失的不是一张牌，而是<b>一个回合</b>。所以面前区越满，你越怕「笑里藏刀」「擒贼擒王」这类拆兵牌。
+    </div>
+  </section>
+
+  <!-- ================= 4 ================= -->
+  <section class="pagebreak">
+    <h2><span class="no">肆</span>起事、神器与终局</h2>
+
+    <h3>起事：自己勾牌，不必全押</h3>
+    <p>面前区有 5 张，某座城只要 3 张就够——那就只勾 3 张，剩下 2 张<b>留在面前区</b>，下次接着用。弃掉的牌进弃牌堆，州郡归你，中央立刻补翻 1 张。</p>
+    <p>这条规则让「攒一堆兵」不等于「打一波流」：你可以先拿小城回血，留着主力打大城。反过来，如果对面知道你面前区哪几张是「留着打大城的」，他就有得可拆。</p>
+
+    <h3>神器：缺一个条件的保险</h3>
+    <p>每弃 1 个<b>神器标记</b>，可以顶替 1 个缺少的条件，缺几个补几个。神器只有两个来源：</p>
+    <ul>
+      <li><b>完美连锁</b>——一回合打出 3 张全连锁，得 1 个；</li>
+      <li><b>名将收集</b>——凑齐一组班子，得 1 个（见下章）。</li>
+    </ul>
+    <p>神器的真正价值不在「补条件」，而在<b>补时间</b>：本来还要再攒一回合，一个神器让你这回合就能起事。在终局附近，一个神器常常就是一整座城。</p>
+
+    <h3>终局：三个触发条件</h3>
+    <table class="small">
+      <thead><tr><th style="width:130px">触发</th><th>怎么算</th></tr></thead>
+      <tbody>
+        <tr><td><b>达标</b></td><td>有人占城数达到触发值 → 本大轮打完 → <b>再战一整轮「最后一轮」</b> → 计分</td></tr>
+        <tr><td><b>城被分完</b></td><td>中央无城可翻、牌堆也空 → 立刻结算</td></tr>
+        <tr><td><b>僵局</b></td><td>全桌手牌为 0、牌堆与弃牌堆都无人物牌、没人凑得出任何一座城 → 立刻结算</td></tr>
+      </tbody>
+    </table>
+
+    <div class="key">
+      <span class="t">首达 +3 与「最后一轮」是一对</span>
+      加了「最后一轮」，第一个达标的人等于给了别人一次完整的追分机会——他容易变成<b>靶子</b>。<br>
+      +3 分就是给这份风险的补偿：抢先达标仍然值得争，但最后一轮净超 3 分以上照样能翻盘。
+    </div>
+
+    <h3>计分</h3>
+    <ul>
+      <li>已占州郡的<b>分值总和</b>高者胜。</li>
+      <li>最先达到触发值的人 <b>+3 分</b>（只发一次，按「谁先达标」判，不看最后一轮结束时的名次）。</li>
+      <li>平分 → 州郡<b>张数</b>多者胜；再平分 → 并列称王。</li>
+    </ul>
+    <p>注意这个细节：<b>张数只在平分时才用</b>。所以「四座 1 分城」和「两座 2 分城」同分，但前者在平局时赢。末期如果你只差一点分，抢两座小城比啃一座大城更划算——既补分，又补张数。</p>
+  </section>
+
+  <!-- ================= 5 ================= -->
+  <section class="pagebreak">
+    <h2><span class="no">伍</span>名将收集：给「攒兵」加一层贪念</h2>
+
+    <p>牌库里有八组「名将班子」。<b>同一组 5 个人先后进过你的面前区，立刻得 1 个神器标记。</b></p>
+
+    <table class="small">
+      <thead><tr><th style="width:96px">班子</th><th style="width:82px">势力·类型</th><th>成员</th></tr></thead>
+      <tbody>
+        <tr><td><b>五虎上将</b></td><td>蜀 · 武</td><td>关羽、张飞、赵云、马超、黄忠</td></tr>
+        <tr><td><b>五子良将</b></td><td>魏 · 武</td><td>张辽、乐进、于禁、张郃、徐晃</td></tr>
+        <tr><td><b>江东虎臣</b></td><td>吴 · 武</td><td>孙策、太史慈、甘宁、周泰、凌统</td></tr>
+        <tr><td><b>西凉铁骑</b></td><td>群 · 武</td><td>董卓、马腾、韩遂、张绣、胡车儿</td></tr>
+        <tr><td><b>曹魏谋主</b></td><td>魏 · 谋</td><td>郭嘉、贾诩、荀攸、司马懿、刘晔</td></tr>
+        <tr><td><b>蜀汉谋主</b></td><td>蜀 · 谋</td><td>诸葛亮、庞统、法正、徐庶、马谡</td></tr>
+        <tr><td><b>汉末名士</b></td><td>群 · 文</td><td>田丰、沮授、王允、孔融、陈登</td></tr>
+        <tr><td><b>江东文治</b></td><td>吴 · 文</td><td>张昭、张纮、诸葛瑾、顾雍、阚泽</td></tr>
+      </tbody>
+    </table>
+
+    <p>三条规矩：</p>
+    <ol>
+      <li><b>每组每局只发一次。</b>凑齐当场得神器，之后就算把人打光也不重复发——所以「暗度陈仓」把牌收回再打出，刷不了。</li>
+      <li><b>按「收集册」算，不要求同时站场。</b>这 5 个人先后进过面前区就算收录，被顶掉、被起事消耗掉的都算数。</li>
+      <li><b>与扩军天然冲突。</b>起事会吃掉面前区的牌，13 张又卡着位置，所以「为了收名将先别急着起事」是一个真实的取舍。</li>
+    </ol>
+
+    <div class="note">
+      <span class="t">它改变了什么</span>
+      没有收集时，面前区的牌只有「凑条件」一个用途，攒够了就该打。<br>
+      有了收集，多了一个<b>「再等等」的理由</b>——而这恰恰给了对手可乘之机：你为了收第五个人而拖延起事，别人正好有时间拆你、截你、超你。
+    </div>
+  </section>
+
+  <!-- ================= 6 ================= -->
+  <section class="pagebreak">
+    <h2><span class="no">陆</span>互坑：这游戏为什么会打起来</h2>
+
+    <p>这不是一款各打各的拼图游戏。桌上四个人看似都在低头凑自己的牌，实际上每张计谋卡都在问同一个问题：<b>我要不要伸手，去动一下别人？</b></p>
+
+    <h3>三个结构原因</h3>
+    <p><b>第一，计谋不占行动。</b>你打完牌、做完事，手里那张计谋卡照样能扔出去。它是一把<b>免费递到你手上的刀</b>——不用白不用。没有「我要不要花一个行动去坑人」的犹豫，坑人成本被压到了几乎为零。</p>
+    <p><b>第二，面前区的牌是「沉没成本」。</b>别人已经花掉两三个回合才攒起来的兵，你一张「笑里藏刀」就能拆掉两张。你花的是<b>一张卡</b>，他亏的是<b>两个回合</b>。这个交换比，让「拆兵」成为全场效率最高的动作。</p>
+    <p><b>第三，起事是唯一的得分方式。</b>分数不会自己涨，只能靠把兵押上去。所以「让他这一回合起不了事」，等于「让他这回合白走」——而这类牌有整整四张。</p>
+
+    <h3>但有一个关键限制：报复是单向的</h3>
+    <div class="warn">
+      <span class="t">计谋只能在自己的回合打</span>
+      没有「响应」「反制」「连锁计谋」这种东西。别人坑你的时候，你手上那叠计谋卡一张都打不出去。<br>
+      你唯一能做的，是<b>下个回合还手</b>。
+    </div>
+    <p>这条限制改变了整个博弈的性质：<b>它没有即时防御，只有延迟清算。</b>于是出现了三个后果——</p>
+    <ul>
+      <li><b>被坑的人一定会记仇，而且有能力还手。</b>因为坑人的成本太低，报复的成本同样低。所以「随手坑一下最弱的人」往往是纯亏：你什么都没得到，还换来一个每回合都盯着你的人。</li>
+      <li><b>真正的强者会被集火。</b>既然还手只能在下回合，那大家就会挑「现在最该被压的人」动手，而不是挑「刚才坑过我的人」。</li>
+      <li><b>先动手的人暴露意图。</b>你拆了谁的兵，全桌就知道你要打哪座城、怕谁。信息是单向流出的。</li>
+    </ul>
+
+    <h3>那到底该坑谁</h3>
+    <table>
+      <thead><tr><th style="width:150px">情形</th><th>该不该动手</th></tr></thead>
+      <tbody>
+        <tr><td>某人只差 1–2 张就能占 3 分以上的城</td><td><b>必须动。</b>现在不动，下回合这座城就是他的，而且他会顺势逼近触发值</td></tr>
+        <tr><td>某人刚达触发值、正领跑</td><td><b>全桌一起动。</b>这是全场唯一「坑了没人怨你」的窗口</td></tr>
+        <tr><td>某人已经垫底、明显追不上</td><td><b>别动。</b>你花一张牌让他更惨，收益为零，还多一个敌人</td></tr>
+        <tr><td>某人刚坑过你</td><td><b>看情况。</b>如果他还原样威胁你，还手；如果他已经被别人压下去了，忍住——情绪不是策略</td></tr>
+      </tbody>
+    </table>
+
+    <div class="key">
+      <span class="t">互坑第一纪律</span>
+      坑人的目的不是「让他难受」，是<b>「让他慢一回合」</b>。任何不能拖慢对手的动作，都是白扔一张牌。
+    </div>
+  </section>
+
+  <!-- ================= 7 ================= -->
+  <section class="pagebreak">
+    <h2><span class="no">柒</span>互坑武器谱：五类手段</h2>
+
+    <p>三十六张计谋，按「它到底动了对手什么」可以归成五类。看清这五类，你就知道手上这张牌该在什么时候扔。</p>
+
+    <div class="arsenal">
+
+      <div class="arm">
+        <div class="tag">拆兵<small>动面前区</small></div>
+        <div class="body">
+          <b>直接消灭对手已经投入的兵。</b>效率最高的一类，因为对手损失的是回合，你付出的是卡。缺点同样明显：目标明确、仇恨值最高，而且只对「面前区攒得多」的人有用。
+          <div class="cards">
+            <code>笑里藏刀</code><code>擒贼擒王</code><code>围魏救赵</code><code>李代桃僵</code><code>假道伐虢</code><code>美人计</code><code>上屋抽梯</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="arm">
+        <div class="tag">抢牌<small>动手牌与信息</small></div>
+        <div class="body">
+          <b>削弱对手的选择权。</b>手牌只有 3 张，抽走 1 张就可能让他整条连锁断掉。比拆兵温和，但更隐蔽——尤其是「看牌」类，你看过之后，他接下来两回合想干什么你都清楚。
+          <div class="cards">
+            <code>顺手牵羊</code><code>远交近攻</code><code>借刀杀人</code><code>浑水摸鱼</code><code>反间计</code><code>打草惊蛇</code><code>指桑骂槐</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="arm">
+        <div class="tag">抢粮<small>动资源</small></div>
+        <div class="body">
+          <b>卡住他的节奏。</b>粮草是「强连锁」「连锁起事」「主公技」的燃料，没有粮，一手好牌也打不出去。这类牌不伤人，只让人<b>慢</b>——而慢，在这个游戏里就等于输。
+          <div class="cards">
+            <code>釜底抽薪</code><code>趁火打劫</code><code>反客为主</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="arm">
+        <div class="tag">封行动<small>动回合</small></div>
+        <div class="body">
+          <b>让他的回合作废。</b>三选一里封掉一个，他就少一条路；封掉起事，他这回合白攒；封掉出牌，他只能弃牌换粮。最阴的一点是：这些效果<b>不消耗对手资源</b>，只是让他的资源用不出去。
+          <div class="cards">
+            <code>调虎离山</code><code>关门捉贼</code><code>声东击西</code><code>假痴不癫</code><code>上屋抽梯</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="arm">
+        <div class="tag">锁城<small>动中央</small></div>
+        <div class="body">
+          <b>直接改变「哪座城归谁」。</b>这一类是唯一作用在公共区域的：空城计保护自己要拿的城，隔岸观火把一座城变成诱饵，树上开花让自己这回合少吃一个条件。它们不伤人，但<b>改的是全场的目标</b>。
+          <div class="cards">
+            <code>空城计</code><code>隔岸观火</code><code>树上开花</code>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <h3>三类「看起来是坑人，其实是自补」</h3>
+    <p>另外有一批牌（瞒天过海、暗度陈仓、无中生有、以逸待劳、借尸还魂、抛砖引玉、金蝉脱壳、偷梁换柱、苦肉计、连环计、走为上计、欲擒故纵）只作用于自己。它们看起来不参与互坑，实际是<b>弹药生产线</b>——用它们换出更多计谋卡和粮草，才有本钱去打上面那五类。</p>
+
+    <div class="note">
+      <span class="t">留一张，永远留一张</span>
+      手里常备一张能立刻生效的计谋（拆兵或封行动），比把计谋一次打光更值钱。<br>
+      因为你永远不知道下家会不会就在这一轮把城拿走——而你没有第二个回合去后悔。
+    </div>
+  </section>
+
+  <!-- ================= 8 ================= -->
+  <section class="pagebreak">
+    <h2><span class="no">捌</span>六个经典互坑剧本</h2>
+
+    <p>规则条文是死的，局面是活的。下面六个场景，基本覆盖了这游戏里九成的「啊，我怎么没想到」。</p>
+
+    <div class="scene">
+      <div class="st"><span>剧本一</span>截胡<span class="lv">最常见</span></div>
+      <p>老K 面前区已经摆了 4 张魏，其中 3 张是魏武。官渡要「魏 ×4 ＋ 武 ×3」，也就是 7 张——他正好够，下回合一起事就是 3 分。</p>
+      <p><b>你怎么办：</b>他现在还没有起事，说明这回合他做了别的事。你有一张「笑里藏刀」，弃他 2 张面前区牌——那 4 张魏里少 1 张，条件就散了。他要么重攒，要么退而求其次打小城。</p>
+      <p><b>更狠的做法：</b>如果你自己也差一点，别拆他，<b>抢先起事</b>把官渡拿走。城只有一座，他拆不回来。拆兵是「让他慢」，抢城是「让他没了」。</p>
+    </div>
+
+    <div class="scene">
+      <div class="st"><span>剧本二</span>抽梯：废掉一整个回合</div>
+      <p>小满 13 张面前区摆满，全是精挑细选的料，明显在等一个大城。他的回合到了。</p>
+      <p>你打「上屋抽梯」：他面前区所有牌，<b>直到你的下个回合开始都不能用于起事</b>。</p>
+      <p>他这回合只能出牌（但面前区满了，出不了）、或者弃牌换粮。<b>一个满编的回合，被你一张牌变成空转。</b>而且他清位之后再攒，又得几回合。</p>
+      <p><b>代价：</b>这是全场仇恨值最高的一张。用过之后，接下来两轮他会盯着你打。</p>
+    </div>
+
+    <div class="scene">
+      <div class="st"><span>剧本三</span>三封：理论上能封死一个人</div>
+      <p>「关门捉贼」封出牌、「调虎离山」封起事、「声东击西」封计谋——三个一起上，对手的回合只剩「弃牌换粮」这一个选项。</p>
+      <p><b>实际上很难做到：</b>你这三张得同时在手，还要连着三个回合分别打（每回合只能在自己回合用计谋），中间他早就动过了。所以这不是战术，是<b>警告</b>——它说明了一件事：这游戏的三选一，是可以被逐条掐掉的。当你被封了两条路，别硬撑，把牌换成粮，等下一轮。</p>
+    </div>
+
+    <div class="scene">
+      <div class="st"><span>剧本四</span>换粮：穷人的刀</div>
+      <p>「反客为主」：与一名对手交换粮草，交换后各自最多保留 4 粮。</p>
+      <p>所有人第一反应是「这牌好亏」。但它的正确用法是<b>反向</b>的：当你只有 1 粮、对面囤了 9 粮准备强连锁加连锁起事时，换完你们都是 4 粮——<b>你凭空多了 3 粮，他少了 5 粮</b>。他攒了两回合的启动资金，被你一张牌抹平。</p>
+      <p>这是全场唯一一张「你越穷越强」的牌。</p>
+    </div>
+
+    <div class="scene">
+      <div class="st"><span>剧本五</span>指桑骂槐：精准拆掉那一个人</div>
+      <p>「打草惊蛇」只让他公开手牌，「指桑骂槐」更进一步：公开之后，<b>你指定其中 1 张，他必须弃掉</b>。</p>
+      <p>这一张的杀伤不在数量，在<b>精准</b>。他手上 3 张，1 张是凑五虎的关羽，你就点关羽。他为了收这一组攒了三个回合，你一句话就废了。</p>
+      <p><b>什么时候用：</b>不是随便看看，是当你已经知道他在凑什么（面前区不会说谎），并且<b>那张牌是他缺的最后一块</b>。</p>
+    </div>
+
+    <div class="scene">
+      <div class="st"><span>剧本六</span>造饵：隔岸观火的双面性</div>
+      <p>「隔岸观火」指定中央一座城，<b>分值 +1</b>；如果你占领它，额外得 1 粮。</p>
+      <p>表面看是给自己加菜。但它同时是<b>给全桌下的饵</b>：一座 3 分城变成 4 分，谁都会心动，于是原本盯着别处的人全转过来了。你自己拿，是净赚；你拿不到，也让别人的节奏乱了一拍。</p>
+      <p>这类牌的价值不在效果，在<b>它改变了别人对「哪座城值得打」的判断</b>。</p>
+    </div>
+  </section>
+
+  <!-- ================= 9 ================= -->
+  <section class="pagebreak">
+    <h2><span class="no">玖</span>反坑手册：十条</h2>
+
+    <ol>
+      <li><b>别把面前区攒满。</b>攒到「刚好够下一座城」就动手。超过 10 张还不打，你就是在给对面存一个「笑里藏刀」的理由。</li>
+      <li><b>能这回合起的事，别留到下回合。</b>留一回合，就多一个被拆、被封、被截胡的机会。多花的 2 粮连锁起事，往往比赌一回合便宜。</li>
+      <li><b>粮草别囤。</b>超过 5 粮就开始招「釜底抽薪」和「反客为主」。粮草是燃料不是存款，能花就花在强连锁、连锁起事上。</li>
+      <li><b>手牌别露。</b>「打草惊蛇」「指桑骂槐」都靠信息。手里留着要凑的那张，别在聊天里说漏——桌上有人会记。</li>
+      <li><b>神器别当宝贝。</b>它的价值是把「下回合」变成「这回合」。留在手里过夜的，基本都是浪费。</li>
+      <li><b>接近触发值时，先看谁最接近。</b>你冲线的那一刻，全桌的计谋都会转向你。提前清掉自己面前区的软肋，或者干脆先打小城稳住分。</li>
+      <li><b>别对垫底的人动手。</b>零收益、纯树敌。你要压的是「下回合就能得分」的那个。</li>
+      <li><b>被封了起事，就换粮。</b>被封一个行动不等于这回合死了——把牌换成粮，下回合你多了燃料，他还是没动。这游戏里「等一回合」经常是最优解。</li>
+      <li><b>记住谁打过你。</b>不是为了报复，是为了预判：他手里那张牌用掉了，说明这一类威胁暂时消失，你可以放心铺牌。</li>
+      <li><b>最后一轮不要算「稳赢」。</b>最后一轮每个人都会把手里所有牌和计谋一次性倒出来。领先 3 分以内都不算领先。</li>
+    </ol>
+
+    <div class="key">
+      <span class="t">一句话总结</span>
+      这游戏的互坑不是「互相伤害」，是<b>「争夺时间」</b>。拆一张兵、封一个行动、抽一张牌——本质都是让对手的时间变慢。谁能逼别人多花一个回合，谁就先到终点。
+    </div>
+  </section>
+
+  <!-- ================= 10 ================= -->
+  <section class="pagebreak">
+    <h2><span class="no">拾</span>速查表</h2>
+
+    <div class="cheat">
+      <h3>撕下来放桌上</h3>
+      <dl>
+        <dt>开局</dt><dd>每人 3 张人物 ＋ 2 粮 ＋ 1 计谋；中央常摆 4 张州郡；触发值 4–24（默认 7，与人数无关）</dd>
+        <dt>回合</dt><dd>选 1 个行动 → 计谋随时用 → 结束补/弃到 3 张（开始不摸牌）</dd>
+        <dt>弃牌换粮</dt><dd>弃 N 张（手牌或面前区），得 N 粮</dd>
+        <dt>出牌连锁</dt><dd>打出的牌留面前区；同势力<b>或</b>同类型可接（无奖励）；同势力<b>且</b>同类型是全连锁（武 +1 粮，文/谋 +1 计谋卡）；两项都不同花 2 粮强连锁</dd>
+        <dt>整条维度</dt><dd>一条链只能全同势力，或全同类型，不能混</dd>
+        <dt>完美连锁</dt><dd>一回合 3 张全连锁 → 1 神器</dd>
+        <dt>起事</dt><dd>面前区自己勾牌凑条件，弃掉占城；缺 1 条件弃 1 神器顶替</dd>
+        <dt>连锁起事</dt><dd>本回合已出牌 → 花 2 粮 → 同回合起事（每回合 1 次）</dd>
+        <dt>面前区</dt><dd>上限 13 张；满了必须先起事或弃牌腾位</dd>
+        <dt>先后手</dt><dd>每大轮重排：粮多 → 城少 → 面前区少 → 计谋少 → 上轮倒序</dd>
+        <dt>终局</dt><dd>有人达触发值 → 本大轮打完 → 再战最后一轮 → 计分；城分完或僵局也立即结算</dd>
+        <dt>计分</dt><dd>州郡分值总和；首达触发值者 +3；平分比张数</dd>
+      </dl>
+    </div>
+
+    <h3>主公技（可选，默认关闭）</h3>
+    <p>每人抽 1 张主公卡，正面朝上。<b>只花粮、不占行动</b>，每局限次。技能公开，对手能预判。</p>
+    <table class="small">
+      <thead><tr><th style="width:70px">主公</th><th style="width:80px">技</th><th class="c" style="width:52px">粮</th><th class="c" style="width:52px">次</th><th>效果</th></tr></thead>
+      <tbody>
+        <tr><td>曹操</td><td>截粮</td><td class="c">2</td><td class="c">2</td><td>他人起事后，从该次消耗的人物中随机取 1 张进手牌</td></tr>
+        <tr><td>刘表</td><td>积粮</td><td class="c">2</td><td class="c">3</td><td>弃牌换粮每张多 +1 粮；也可花 2 粮抽 1 张人物牌</td></tr>
+        <tr><td>孙权</td><td>制衡</td><td class="c">3</td><td class="c">2</td><td>弃至多 2 张手牌，摸等量</td></tr>
+        <tr><td>刘备</td><td>纵横</td><td class="c">0</td><td class="c">2</td><td>给一名玩家 1 张你选的牌，换他 1 张随机手牌</td></tr>
+        <tr><td>庞统</td><td>连环</td><td class="c">2</td><td class="c">3</td><td>出牌连锁完成自然连锁时，额外得 1 张计谋卡</td></tr>
+        <tr><td>张辽</td><td>突袭</td><td class="c">3</td><td class="c">2</td><td>将 1 张手牌直接置于面前区（等于多攒一张兵）</td></tr>
+        <tr><td>贾诩</td><td>毒士</td><td class="c">1</td><td class="c">2</td><td>布下暗桩：下一次针对你的计谋失效（牌仍被消耗）</td></tr>
+        <tr><td>鲁肃</td><td>榻上策</td><td class="c">2</td><td class="c">2</td><td>弃中央 1 座城、重翻 1 张补上，然后摸 1 张人物牌</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:13.5px;color:#7a6f63">注意：贾诩·毒士是全场唯一的「反坑」技能——但它只挡一次，而且挡不住已经打出的牌。它的作用是让对手<b>不敢随便对你下手</b>，而不是让你免于被坑。</p>
+  </section>
+
+  <p class="foot">《逐鹿中原》· 规则 v5.10 · 说明书与策略解析 · 规则文本可自由用于试玩与本地化</p>
+
+</div>
+</body>
+</html>
