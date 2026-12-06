@@ -9,3 +9,9 @@ web/_sse_tmp.txt
 
 # Agent 工作区（会话记忆、日志）
 .workbuddy/
+
+# 卡面重制的源插画与中间产物（体积大，不入库；成品在 web/public/zhous）
+_gen_zhou/
+_build/old_zhous/
+_build/*.png
+_build/*.jpg

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>州郡卡</title>
+<style>
+  @font-face{ font-family:'ZKai'; src:url('file:///C:/Windows/Fonts/simfang.ttf'); }
+  @font-face{ font-family:'ZSong'; src:url('file:///C:/Windows/Fonts/simsun.ttc'); }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ width:900px; height:1350px; overflow:hidden; background:#d9cdb6; }
+  .card{
+    position:relative; width:900px; height:1350px; overflow:hidden;
+    background:#e8dcc4;
+    font-family:'ZKai','FangSong','SimSun',serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* 画心：放大 8% 并顶对齐，裁掉底部的水印带 */
+  .art{ position:absolute; left:0; top:0; width:100%; height:108%; overflow:hidden; }
+  .art img{ width:100%; height:100%; object-fit:cover; object-position:center top; display:block; }
+
+  /* 纸的暗角与陈化 */
+  .aging{
+    position:absolute; inset:0; pointer-events:none;
+    background:
+      radial-gradient(120% 90% at 50% 45%, rgba(232,220,196,0) 55%, rgba(120,95,62,.20) 100%),
+      linear-gradient(180deg, rgba(236,224,200,.18), rgba(236,224,200,0) 18%);
+  }
+  /* 细密的纸纤维 */
+  .fiber{
+    position:absolute; inset:0; pointer-events:none; opacity:.30; mix-blend-mode:multiply;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(120,100,70,.05) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(0deg, rgba(120,100,70,.04) 0 1px, transparent 1px 4px);
+  }
+
+  /* 双线边框 */
+  .frame{ position:absolute; inset:15px; border:2px solid rgba(46,38,28,.62); pointer-events:none; }
+  .frame::after{ content:""; position:absolute; inset:5px; border:1px solid rgba(46,38,28,.28); }
+
+  /* 四角墨渍 */
+  .splat{ position:absolute; pointer-events:none; mix-blend-mode:multiply; }
+  .splat.a{ left:-70px; top:-80px; width:300px; height:270px;
+    background:radial-gradient(ellipse at 32% 32%, rgba(34,28,20,.72), rgba(34,28,20,.30) 42%, transparent 66%); }
+  .splat.b{ right:-80px; bottom:-60px; width:330px; height:300px;
+    background:radial-gradient(ellipse at 68% 68%, rgba(34,28,20,.68), rgba(34,28,20,.26) 42%, transparent 64%); }
+  .splat.c{ left:-60px; bottom:-70px; width:250px; height:210px;
+    background:radial-gradient(ellipse at 36% 72%, rgba(34,28,20,.55), transparent 60%); }
+  .splat.d{ right:-50px; top:-60px; width:200px; height:180px;
+    background:radial-gradient(ellipse at 66% 34%, rgba(34,28,20,.42), transparent 62%); }
+  .dot{ position:absolute; border-radius:50%; background:rgba(30,25,18,.55); pointer-events:none; }
+
+  /* 左上：印章式州郡名 */
+  .seal{
+    position:absolute; left:62px; top:58px; width:152px; height:268px;
+    background:linear-gradient(160deg,#9d3225 0%, #8d241a 52%, #7d1d14 100%);
+    border-radius:3px;
+    box-shadow:0 3px 10px rgba(60,20,10,.28), inset 0 0 22px rgba(60,10,5,.45);
+    display:flex; align-items:center; justify-content:center;
+  }
+  /* 印泥斑驳 */
+  .seal::after{
+    content:""; position:absolute; inset:0; border-radius:3px; pointer-events:none;
+    background:
+      radial-gradient(40px 30px at 22% 18%, rgba(255,240,215,.20), transparent 70%),
+      radial-gradient(26px 40px at 82% 76%, rgba(255,240,215,.15), transparent 72%),
+      radial-gradient(30px 24px at 70% 12%, rgba(34,6,3,.34), transparent 70%),
+      radial-gradient(22px 30px at 15% 88%, rgba(34,6,3,.38), transparent 72%),
+      radial-gradient(16px 12px at 46% 62%, rgba(34,6,3,.30), transparent 70%),
+      radial-gradient(10px 16px at 88% 44%, rgba(255,240,215,.22), transparent 72%);
+    mix-blend-mode:overlay;
+  }
+  .seal-name{
+    writing-mode:vertical-rl; text-orientation:upright;
+    font-family:'ZKai','FangSong',serif; font-weight:700;
+    font-size:104px; letter-spacing:10px; line-height:1;
+    color:#f0d7a6;
+    text-shadow:0 1px 0 rgba(90,20,10,.55), 0 0 14px rgba(255,225,170,.22);
+  }
+
+  /* 右上：分值圆章 */
+  .value{
+    position:absolute; right:44px; top:44px; width:104px; height:104px; border-radius:50%;
+    border:2.5px solid rgba(40,34,26,.78);
+    box-shadow:inset 0 0 0 5px rgba(232,220,196,.14), 0 0 0 1.5px rgba(40,34,26,.22);
+    background:radial-gradient(circle at 50% 45%, rgba(244,234,212,.55), rgba(226,212,186,.30));
+    display:flex; align-items:center; justify-content:center; gap:2px;
+    padding-top:3px;
+    color:#2e261c;
+  }
+  .value b{ font-family:'ZSong',serif; font-size:47px; font-weight:700; line-height:1; position:relative; top:-2px; }
+  .value em{ font-style:normal; font-size:19px; font-weight:700; position:relative; top:5px; }
+
+  /* 右侧：需求挂轴 */
+  .scroll{
+    position:absolute; right:46px; top:176px;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .cord{ width:1.5px; height:30px; background:linear-gradient(180deg, rgba(40,34,26,.55), rgba(40,34,26,.8)); }
+  .rod{
+    width:calc(100% + 22px); height:11px; border-radius:4px;
+    background:linear-gradient(180deg,#4a4034,#241f19 60%,#3a3228);
+    box-shadow:0 2px 4px rgba(0,0,0,.35);
+  }
+  .rod.bottom{ height:9px; }
+  .panel{
+    position:relative;
+    background:linear-gradient(180deg,#3c4147 0%, #262b30 38%, #1c2024 78%, #14171a 100%);
+    box-shadow:0 8px 22px rgba(20,15,10,.40), inset 0 0 30px rgba(0,0,0,.55);
+    padding:20px 12px;
+    display:flex; justify-content:center; align-items:center;
+  }
+  .panel::before{
+    content:""; position:absolute; inset:4px; border:1px solid rgba(200,170,110,.22); pointer-events:none;
+  }
+  .reqs{ display:flex; flex-direction:row-reverse; gap:14px; }
+  .req{
+    writing-mode:vertical-rl; text-orientation:upright;
+    font-family:'ZKai','FangSong',serif; font-weight:700;
+    color:#dcc48f; letter-spacing:4px; line-height:1.12;
+    text-shadow:0 1px 2px rgba(0,0,0,.85);
+    white-space:nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="art"><img id="art" alt=""></div>
+  <div class="aging"></div>
+  <div class="fiber"></div>
+  <div class="frame"></div>
+  <div class="splat a"></div>
+  <div class="splat b"></div>
+  <div class="splat c"></div>
+  <div class="splat d"></div>
+  <div class="seal"><span class="seal-name" id="sealName"></span></div>
+  <div class="value"><b id="valNum"></b><em>分</em></div>
+  <div class="scroll" id="scroll">
+    <div class="cord"></div>
+    <div class="rod"></div>
+    <div class="panel" id="panel"><div class="reqs" id="reqs"></div></div>
+    <div class="rod bottom"></div>
+  </div>
+</div>
+<script src="data.js"></script>
+<script>
+(function () {
+  var i = Number(new URLSearchParams(location.search).get('i') || 0);
+  var d = window.ZDATA[i];
+  if (!d) return;
+
+  document.getElementById('sealName').textContent = d.name;
+  document.getElementById('valNum').textContent = d.value;
+  document.getElementById('art').src = '../_gen_zhou/' + d.id + '/' + d.id + '.png';
+
+  // 势力名收成单字（魏势力×2 → 魏×2），类型保留全称；再把条件贪心装箱成 2–3 列
+  var reqs = d.reqs.map(function (s) { return s.replace(/势力/g, ''); });
+  var pack = function (maxLen) {
+    var cols = [], cur = '';
+    reqs.forEach(function (r) {
+      var t = cur ? cur + '＋' + r : r;
+      if (t.length > maxLen && cur) { cols.push(cur); cur = r; } else { cur = t; }
+    });
+    if (cur) cols.push(cur);
+    return cols;
+  };
+  var cols = pack(7);
+  if (cols.length > 3) cols = pack(9);
+  if (cols.length > 3) cols = pack(11);
+  if (cols.length > 4) cols = reqs.slice();
+
+  var maxLen = Math.max.apply(null, cols.map(function (s) { return s.length; }));
+
+  // 字号：多列时压到 52 以下控制挂轴宽度；单列可以撑到 76
+  var fs = 420 / (maxLen * 1.1);
+  if (cols.length >= 2) fs = Math.min(fs, 52);
+  fs = Math.min(fs, 76);
+  if (maxLen * fs * 1.1 + 44 < 300) fs = Math.min(76, (300 - 44) / (maxLen * 1.1));
+  fs = Math.floor(fs);
+
+  var box = document.getElementById('reqs');
+  var panel = document.getElementById('panel');
+  panel.style.height = Math.round(maxLen * fs * 1.1 + 44) + 'px';
+  panel.style.width = (cols.length * (fs + 8) + 24 + (cols.length - 1) * 16) + 'px';
+
+  cols.forEach(function (s) {
+    var el = document.createElement('div');
+    el.className = 'req';
+    el.style.fontSize = fs + 'px';
+    el.textContent = s;
+    box.appendChild(el);
+  });
+})();
+</script>
+</body>
+</html>

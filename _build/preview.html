@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>
+  body{margin:0;background:#17140f;font-family:system-ui,sans-serif;padding:14px;}
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+  .cell{position:relative;}
+  .cell img{width:100%;display:block;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.5);}
+  .cap{position:absolute;left:0;right:0;bottom:0;padding:3px 4px;font-size:11px;color:#f0e4c8;
+    background:linear-gradient(180deg,transparent,rgba(0,0,0,.8));border-radius:0 0 3px 3px;}
+</style></head><body>
+<div class="grid" id="g"></div>
+<script src="data.js"></script>
+<script>
+const g=document.getElementById('g');
+ZDATA.forEach(d=>{
+  const c=document.createElement('div');c.className='cell';
+  const i=document.createElement('img');i.src='../web/public/zhous/'+d.id+'.webp';
+  const cap=document.createElement('div');cap.className='cap';cap.textContent=d.id+' '+d.name+' · '+d.value+'分';
+  c.appendChild(i);c.appendChild(cap);g.appendChild(c);
+});
+</script></body></html>
