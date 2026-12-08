@@ -3,6 +3,8 @@
    数据流：SSE 收整包 RoomView → 全量重绘；操作用 fetch POST 上送。
    ========================================================================== */
 
+import { initTutorial, openTutorial, closeTutorial } from './tutorial.js';
+
 // ------------------------------------------------------------------ 常量
 
 const LS_TOKEN = 'zl_token';
@@ -75,7 +77,7 @@ const esc = (s) => String(s == null ? '' : s);
 
 // ------------------------------------------------------------------ 网络
 
-async function api(method, path, body) {
+async function api(method, path, body, retried) {
   const headers = {};
   if (S.token) headers['Authorization'] = 'Bearer ' + S.token;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -97,6 +99,19 @@ async function api(method, path, body) {
     } catch (e) {
       data = null;
     }
+  }
+  // 401 不直接甩给用户：云托管重启进程后，服务端的会话表是空的，
+  // 浏览器里存的旧 token 必然失效。这里静默重建一次会话，再重试这一次请求。
+  if (res.status === 401 && !retried && path !== '/api/session') {
+    const nick = (S.player && S.player.name) || localStorage.getItem(LS_NAME) || '';
+    S.token = '';
+    S.player = null;
+    try {
+      await ensureSession(nick);
+    } catch (e) {
+      /* 建会话也失败，往下走正常报错 */
+    }
+    if (S.token) return api(method, path, body, true);
   }
   if (!res.ok) {
     const err = new Error((data && data.error) || '请求失败（' + res.status + '）');
@@ -191,10 +206,66 @@ function closeModal() {
   if (wrap) wrap.hidden = true;
 }
 
+// ------------------------------------------------------------------ 卡牌大图
+
+/**
+ * 州郡/计谋卡在牌桌上只有一百多像素宽，印在卡面上的条件和规则必然看不清。
+ * 点一下卡（或角上的 ⤢）就把整张卡放大到视口放得下的最大尺寸，
+ * 点卡面之外的空白处 / 按 Esc 返回，不进任何操作状态。
+ *
+ * o = { src, alt, kicker, title, text, actions:[{label, primary, onClick}] }
+ */
+function openCardZoom(o) {
+  const wrap = $('cardZoom');
+  if (!wrap) return;
+  const opt = o || {};
+
+  const img = $('zoomImg');
+  const art = img.parentNode;
+  art.hidden = !opt.src;
+  if (opt.src) {
+    img.src = opt.src;
+    img.alt = [opt.title, opt.kicker].filter(Boolean).join(' ');
+  } else {
+    img.removeAttribute('src');
+  }
+
+  $('zoomKicker').textContent = opt.kicker || '';
+  $('zoomTitle').textContent = opt.title || '卡牌';
+  const txt = $('zoomText');
+  txt.textContent = opt.text || '';
+  txt.hidden = !opt.text;
+
+  const acts = $('zoomActs');
+  acts.innerHTML = '';
+  (opt.actions || []).forEach((a) => {
+    const b = el('button', 'zl-btn' + (a.primary ? ' zl-btn-primary' : ''), a.label);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      closeCardZoom();
+      if (typeof a.onClick === 'function') a.onClick();
+    });
+    acts.appendChild(b);
+  });
+
+  wrap.hidden = false;
+  document.body.classList.add('is-zoomed');
+  const card = wrap.querySelector('.zl-zoom-card');
+  if (card) card.focus({ preventScroll: true });
+}
+
+function closeCardZoom() {
+  const wrap = $('cardZoom');
+  if (!wrap || wrap.hidden) return;
+  wrap.hidden = true;
+  document.body.classList.remove('is-zoomed');
+}
+
 // ------------------------------------------------------------------ 路由（hash）
 
 function parseRoute() {
   const h = location.hash.replace(/^#/, '');
+  if (/^\/tutorial$/.test(h)) return { screen: 'tutorial' };
   const m = /^\/room\/([A-Za-z0-9]{4,8})$/.exec(h);
   if (m) return { screen: 'room', code: m[1].toUpperCase() };
   return { screen: 'home' };
@@ -542,7 +613,31 @@ function renderAll() {
   renderActions(v);
   renderSidebar(v);
   renderChat(v);
+  fitCenter();
   if (v.phase === 'over') maybeShowResult(v);
+}
+
+/**
+ * 空间不够时的自动让位：
+ * 操作面板（主公技 + 若干选项）一高，牌桌可滚区就变矮，面前区会被压成一条缝。
+ * 这里量一次——牌桌内容明显超出可视高度，就给中栏加 is-tight，州郡卡自动收小一号，
+ * 把高度让给面前区与手牌；不超出就还原，平时还是大卡面的牌桌。
+ */
+function fitCenter() {
+  const center = document.querySelector('.zl-center');
+  const scroll = center && center.querySelector('.zl-center-scroll');
+  if (!center || !scroll) return;
+  center.classList.remove('is-tight');
+  // 视口太矮/太窄时整页滚动，不需要压缩牌面
+  if (window.innerHeight >= 900 && window.innerWidth > 1080) {
+    if (scroll.scrollHeight > scroll.clientHeight + 12) {
+      center.classList.add('is-tight');
+      // 收小后还富余很多就还原：别为了几像素白白牺牲州郡卡面
+      if (scroll.scrollHeight < scroll.clientHeight - 64) center.classList.remove('is-tight');
+    }
+  }
+  // 牌桌滚得动时给一道底影：下面还有东西，不是被裁掉了
+  scroll.classList.toggle('is-scrollable', scroll.scrollHeight > scroll.clientHeight + 4);
 }
 
 function mySeat(v) {
@@ -624,10 +719,10 @@ function renderBoard(v) {
     const isPlayable = myTurn && !!take && !z.blocked;
     // 只要轮到我、城没被封，就能点开看条件——凑不凑得齐由面板里的预演条实时告诉你
     const canInspect = myTurn && !z.blocked && !z.locked;
-    const tag = canInspect ? 'button' : 'div';
-    const node = el(tag, 'zl-zhou zl-zhou-art' + (isPlayable ? ' is-playable' : canInspect ? ' is-inspect' : ''));
+    // 一律做成按钮：任何时候点一下都是「看大图」，轮到我时大图里多一个「以此城起事」
+    const node = el('button', 'zl-zhou zl-zhou-art' + (isPlayable ? ' is-playable' : canInspect ? ' is-inspect' : ''));
+    node.type = 'button';
     node.dataset.zhou = z.id;
-    if (tag === 'button') node.type = 'button';
     if (S.ui.selectedZhou === z.id) node.classList.add('is-selected');
     if (z.locked) node.classList.add('is-taken');
 
@@ -658,11 +753,11 @@ function renderBoard(v) {
 
     // 角标：放大镜（看大图）
     const zoom = el('span', 'zl-zhou-zoom', '⤢');
-    zoom.title = '看大图';
+    zoom.title = '看大图（也可以直接点卡面）';
     zoom.addEventListener('click', (ev) => {
       ev.stopPropagation();
       ev.preventDefault();
-      openZhouPreview(z);
+      openZhouPreview(z, { canInspect, take });
     });
     node.appendChild(zoom);
 
@@ -676,11 +771,8 @@ function renderBoard(v) {
     if (take && !take.missing) tags.appendChild(el('span', 'zl-zhou-badge is-ok', '可起事'));
     if (tags.childNodes.length) node.appendChild(tags);
 
-    if (canInspect) {
-      node.addEventListener('click', () => {
-        enterUprising(v, z.id, { useArtifact: !!(take && take.missing > 0) });
-      });
-    }
+    // 点卡面 = 看大图；要起事在大图里点按钮，避免「想读一眼条件」被误当成起事
+    node.addEventListener('click', () => openZhouPreview(z, { canInspect, take }));
     row.appendChild(node);
   });
 
@@ -723,40 +815,69 @@ function zhouArt(id) {
   return '/zhous/' + String(id).toLowerCase() + '.webp';
 }
 
-/** 州郡大图预览 */
-function openZhouPreview(z) {
+/** 州郡卡大图：把条件看清楚；轮到我且城没封时，大图里可以直接起事 */
+function openZhouPreview(z, opts) {
   if (!z) return;
-  const wrap = el('div', 'zl-mo-preview');
-  const img = new Image();
-  img.className = 'zl-mo-preview-img';
-  img.src = zhouArt(z.id);
-  img.alt = (z.name || '') + ' 州郡卡';
-  img.addEventListener('error', () => { if (img.parentNode) img.parentNode.removeChild(img); });
-  wrap.appendChild(img);
-  const cap = el('div', 'zl-mo-preview-cap');
-  cap.appendChild(el('div', 'zl-mo-preview-no', (z.value != null ? z.value : '?') + ' 分'));
-  cap.appendChild(el('div', 'zl-mo-preview-name', z.name || '—'));
-  cap.appendChild(el('div', 'zl-mo-preview-text', '所需条件：' + (reqTextOf(z) || '—')));
-  wrap.appendChild(cap);
-  modal('州郡 · ' + (z.name || ''), wrap);
+  const o = opts || {};
+  const take = o.take;
+  const acts = [];
+  if (o.canInspect) {
+    acts.push({
+      label: take && take.missing > 0 ? '用神器补缺起事' : '以这座城起事',
+      primary: true,
+      onClick: () => {
+        // 大图开着的时候对局可能已经变了（别人出牌/换城），按最新状态再确认一次
+        const g = gv(S.view);
+        const board = (g && Array.isArray(g.board) ? g.board : []) || [];
+        if (!board.some((x) => x.id === z.id)) {
+          toast('这座城已经换掉了', 'err');
+          return;
+        }
+        const now = ((g && g.canUprising) || []).find((x) => x.zhouId === z.id);
+        enterUprising(S.view, z.id, { useArtifact: !!(now && now.missing > 0) });
+      },
+    });
+  }
+  acts.push({ label: '关闭' });
+
+  const notes = [];
+  if (z.locked) notes.push('本回合封城');
+  if (z.blocked) notes.push('空城计封锁');
+  if (z.bonusGrainMine) notes.push('你占下 +1 粮');
+  if (take && take.missing > 0) notes.push('面前区还缺 ' + take.missing + ' 张，可用神器顶');
+  if (take && !take.missing) notes.push('面前的兵够了，可以起事');
+  const need = totalOfNeed(z);
+  const score = z.value != null ? z.value + ' 分' : '';
+  const old = z.baseValue != null && z.baseValue !== z.value ? ' · 原 ' + z.baseValue + ' 分' : '';
+
+  openCardZoom({
+    src: zhouArt(z.id),
+    kicker: '州郡' + (score ? ' · ' + score + old : ''),
+    title: z.name || '—',
+    text:
+      '所需条件：' + (reqTextOf(z) || '—') + (need ? '（共 ' + need + ' 张）' : '') +
+      (notes.length ? '\n' + notes.join(' · ') : ''),
+    actions: acts,
+  });
 }
 
-/** 大图预览：点卡面时弹出整张计谋卡（图 + 规则文字），方便近距离阅读 */
-function openMotePreview(m) {
+/** 计谋卡大图：整张卡 + 完整规则文字，可同时直接出手 */
+function openMotePreview(m, opts) {
   if (!m) return;
-  const wrap = el('div', 'zl-mo-preview');
-  const img = new Image();
-  img.className = 'zl-mo-preview-img';
-  img.src = moteArt(m.no);
-  img.alt = '第 ' + num(m.no) + ' 计 · ' + (m.name || '');
-  img.addEventListener('error', () => { if (img.parentNode) img.parentNode.removeChild(img); });
-  wrap.appendChild(img);
-  const cap = el('div', 'zl-mo-preview-cap');
-  cap.appendChild(el('div', 'zl-mo-preview-no', '第 ' + num(m.no) + ' 计'));
-  cap.appendChild(el('div', 'zl-mo-preview-name', m.name || '—'));
-  cap.appendChild(el('div', 'zl-mo-preview-text', m.text || ''));
-  wrap.appendChild(cap);
-  modal('计谋卡 · ' + (m.name || ''), wrap);
+  const o = opts || {};
+  const acts = [];
+  if (o.playable) {
+    const on = S.ui.selectedMote === m.id;
+    acts.push({ label: on ? '取消选中' : '用这张计谋', primary: true, onClick: () => onMoteClick(m) });
+  }
+  acts.push({ label: '关闭' });
+  openCardZoom({
+    src: moteArt(m.no),
+    kicker: '计谋 · 第 ' + num(m.no) + ' 计',
+    title: m.name || '—',
+    text: m.text || '',
+    actions: acts,
+  });
 }
 
 /** 州郡要求文本：优先人类可读的 reqText，req 是对象时不要直接拼进 DOM */
@@ -783,6 +904,48 @@ function miniCard(card) {
   node.style.background = f.color;
   node.title = `${f.name}·${TYPE[card.type] ? TYPE[card.type].name : '?'} ${card.name}`;
   return node;
+}
+
+// 面前区归类：势力（魏蜀吴群）→ 类型（武文谋）→ 名字。
+// 牌一多就是一堆混着的，按这个顺序排，同势力的牌自然连成一段，
+// 五虎 / 五子 / 虎臣 这些收集差谁，扫一眼就看得出来。
+const FACTION_ORDER = ['wei', 'shu', 'wu', 'qun'];
+const TYPE_ORDER = { wu: 0, wen: 1, mou: 2 };
+
+function factionOf(key) {
+  return FACTION[key] || { name: '杂', color: '#8a7663' };
+}
+
+/** 把面前区的牌分成若干段（每段同一势力），段内已按类型、名字排好 */
+function fieldGroups(cards) {
+  const list = (Array.isArray(cards) ? cards : []).slice();
+  const rank = (c) => {
+    const i = FACTION_ORDER.indexOf(c.faction);
+    return i < 0 ? FACTION_ORDER.length : i;
+  };
+  const typeRank = (c) => (TYPE_ORDER[c.type] === undefined ? 9 : TYPE_ORDER[c.type]);
+  list.sort((a, b) => {
+    const d = rank(a) - rank(b);
+    if (d) return d;
+    const t = typeRank(a) - typeRank(b);
+    if (t) return t;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hans-CN');
+  });
+  const groups = [];
+  list.forEach((c) => {
+    const key = FACTION_ORDER.indexOf(c.faction) >= 0 ? c.faction : 'other';
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.cards.push(c);
+    else groups.push({ key: key, cards: [c] });
+  });
+  return groups;
+}
+
+/** 「魏5 蜀4 吴2」：面前区按势力归类后的张数，写进标题，省得自己数 */
+function fieldSummary(cards) {
+  return fieldGroups(cards)
+    .map((g) => factionOf(g.key).name + g.cards.length)
+    .join(' ');
 }
 
 function renderPlayers(v) {
@@ -891,8 +1054,16 @@ function playerCardNode(v, p, opts) {
 
   const fieldBox = el('div', 'zl-player-field');
   const field = Array.isArray(p.field) ? p.field : [];
-  if (field.length) field.forEach((c) => fieldBox.appendChild(miniCard(c)));
-  else fieldBox.appendChild(el('span', 'zl-field-empty', '面前无兵'));
+  if (field.length) {
+    fieldGroups(field).forEach((group, gi) => {
+      group.cards.forEach((c, ci) => {
+        const chip = miniCard(c);
+        // 换势力留一道小口子，颜色之外还能看出分了段
+        if (gi > 0 && ci === 0) chip.classList.add('is-group-start');
+        fieldBox.appendChild(chip);
+      });
+    });
+  } else fieldBox.appendChild(el('span', 'zl-field-empty', '面前无兵'));
   node.appendChild(fieldBox);
 
   // 已占州郡：把「谁拿了哪几座城」直接写出来
@@ -949,15 +1120,24 @@ function renderMe(v) {
     || S.ui.mode === 'discard'
     || (S.ui.mode === 'mote' && MOTE_NEED_FIELD.has(moteNo));
 
-  // 面前区（起事要拿它凑条件）
+  // 面前区（起事要拿它凑条件）：按势力分段摆，段内 武 → 文 → 谋，
+  // 换势力留一道口子，段里的张数写进标题（竖签太占宽度，牌多排不下）
   const fieldRow = $('myFieldRow');
   fieldRow.innerHTML = '';
   const myField = (g && Array.isArray(g.myField) ? g.myField : me && Array.isArray(me.field) ? me.field : []) || [];
-  myField.forEach((c) => {
-    const selected = S.ui.fieldPicks.includes(c.id) || S.ui.moteFieldId === c.id;
-    const node = cardNode(c, { selectable: fieldPickable, selected });
-    if (fieldPickable) node.addEventListener('click', () => onFieldCardClick(c.id));
-    fieldRow.appendChild(node);
+  fieldGroups(myField).forEach((group, gi) => {
+    const f = factionOf(group.key);
+    group.cards.forEach((c, ci) => {
+      const selected = S.ui.fieldPicks.includes(c.id) || S.ui.moteFieldId === c.id;
+      const node = cardNode(c, { selectable: fieldPickable, selected });
+      // 换势力的地方留一道小口子：不额外占宽度，牌多也排得下
+      if (gi > 0 && ci === 0) {
+        node.classList.add('is-run-start');
+        node.title = `${f.name} · ${group.cards.length} 张 · ${node.title}`;
+      }
+      if (fieldPickable) node.addEventListener('click', () => onFieldCardClick(c.id));
+      fieldRow.appendChild(node);
+    });
   });
 
   // 手牌
@@ -977,9 +1157,11 @@ function renderMe(v) {
   });
   if (!hand.length && v.phase === 'playing') handRow.appendChild(el('p', 'zl-empty', '手上没有武将牌了'));
 
+  const fieldLimit = (g && g.fieldLimit) || 13;
   $('fieldHint').textContent = myField.length
-    ? `${myField.length}/${(g && g.fieldLimit) || 13} 张${myField.length >= ((g && g.fieldLimit) || 13) ? '（已满）' : ''}`
+    ? `${myField.length}/${fieldLimit} 张${myField.length >= fieldLimit ? '（已满）' : ''} · ${fieldSummary(myField)}`
     : '';
+  $('fieldHint').title = myField.length ? '面前区已按 势力 → 类型 归类' : '';
   fieldRow.classList.toggle('is-many', myField.length >= 9);
   $('handHint').textContent = hand.length
     ? moteNeedsCards
@@ -995,7 +1177,6 @@ function renderMe(v) {
   mos.forEach((m) => {
     const node = el('button', 'zl-mo zl-mo-art' + (moSelectable ? ' is-selectable' : ''));
     node.type = 'button';
-    node.disabled = !moSelectable;
     // 卡面图（有图就用图，没图回退到文字版）
     const img = new Image();
     img.className = 'zl-mo-img';
@@ -1014,16 +1195,17 @@ function renderMe(v) {
     meta.appendChild(el('span', 'zl-mo-name', m.name || '—'));
     node.appendChild(meta);
     const zoom = el('span', 'zl-mo-zoom', '⤢');
-    zoom.title = '看大图';
+    zoom.title = '看大图（也可以直接点卡面）';
     zoom.addEventListener('click', (ev) => {
       ev.stopPropagation();
       ev.preventDefault();
-      openMotePreview(m);
+      openMotePreview(m, { playable: moSelectable });
     });
     node.appendChild(zoom);
     if (S.ui.selectedMote === m.id) node.classList.add('is-selected');
-    node.title = (m.name || '') + '：' + (m.text || '');
-    node.addEventListener('click', () => onMoteClick(m));
+    node.title = '点开看大图：' + (m.name || '') + '：' + (m.text || '');
+    // 点卡面 = 看大图；要出手在大图里点「用这张计谋」
+    node.addEventListener('click', () => openMotePreview(m, { playable: moSelectable }));
     moRow.appendChild(node);
   });
   if (!mos.length) moRow.appendChild(el('p', 'zl-empty', '暂无计谋（文臣/谋士连锁可抽计谋卡）'));
@@ -1217,7 +1399,7 @@ function renderActions(v) {
         `出牌已完成。可花 ${num(g.pending.cost)} 粮「连锁起事」当场占城，或直接结束回合。`
       )
     );
-    const upbox = el('div', 'zl-opts');
+    const upbox = el('div', 'zl-opts zl-opts-zhou');
     const boardList = (g.board || []).filter(Boolean);
     const upMap = new Map(((g.canUprising || []).filter(Boolean)).map((u) => [u.zhouId, u]));
     if (boardList.length) {
@@ -1225,8 +1407,10 @@ function renderActions(v) {
         const u = upMap.get(z.id);
         const b = el('button', 'zl-opt' + (S.ui.selectedZhou === z.id ? ' is-accent' : ''));
         b.type = 'button';
-        b.appendChild(el('span', '', `连锁起事 · ${z.name}（${z.value} 分）`));
+        b.appendChild(el('span', 'zl-opt-main', `连锁起事 · ${z.name} ${z.value}分`));
         b.appendChild(el('span', 'zl-opt-note', reqTextOf(z) || ''));
+        // 四列排一行时条件会省略号，鼠标停留能看全
+        b.title = `连锁起事 · ${z.name}（${z.value} 分）\n${reqTextOf(z) || ''}\n（连锁起事另花 2 粮）`;
         b.addEventListener('click', () => {
           enterUprising(v, z.id, { linkUprising: true, useArtifact: true });
         });
@@ -2244,6 +2428,18 @@ function askName(opts) {
 
 function renderRoute() {
   const r = parseRoute();
+  // 换页时别让卡牌大图留在屏幕上
+  closeCardZoom();
+  if (r.screen === 'tutorial') {
+    // 教学是纯本地的，进之前把联机那条线收掉，免得后台还在拉房间
+    closeStream();
+    S.code = '';
+    show($('home'), false);
+    show($('room'), false);
+    openTutorial();
+    return;
+  }
+  closeTutorial();
   if (r.screen === 'room') {
     if (S.code !== r.code) {
       // 确保有身份再进房：没有名号就先让玩家取名（不能悄悄用随机名进房）
@@ -2322,6 +2518,9 @@ function init() {
   });
   $('refreshRoomsBtn').addEventListener('click', loadRooms);
 
+  // 新手教学：入口按钮、退出、重来都在 tutorial.js 里
+  initTutorial();
+
   // 两个名号输入框互相同步，并记住名字
   const onNameChange = (srcId, dstId) => {
     const src = $(srcId);
@@ -2367,8 +2566,25 @@ function init() {
   $('modal').addEventListener('click', (e) => {
     if (e.target === $('modal')) closeModal();
   });
+  // 卡牌大图：点卡面之外的空白处返回（卡面本身不关）
+  const zoomWrap = $('cardZoom');
+  if (zoomWrap) {
+    zoomWrap.addEventListener('click', (e) => {
+      if (e.target === zoomWrap || e.target.classList.contains('zl-zoom-stage')) closeCardZoom();
+    });
+    // 图挂了就只留文字说明，别给一块黑框
+    $('zoomImg').addEventListener('error', () => {
+      const art = $('zoomImg').parentNode;
+      if (art) art.hidden = true;
+    });
+  }
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeModal();
+    if (e.key !== 'Escape') return;
+    if (zoomWrap && !zoomWrap.hidden) {
+      closeCardZoom();
+      return;
+    }
+    closeModal();
   });
 
   window.addEventListener('hashchange', renderRoute);

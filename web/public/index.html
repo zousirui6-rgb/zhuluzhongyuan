@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#f4ecdd" />
+<meta name="theme-color" content="#e7d8ba" />
 <title>逐鹿中原 · 三国运筹</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <link rel="stylesheet" href="/style.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%AF%3C/text%3E%3C/svg%3E" />
 </head>
@@ -25,6 +26,17 @@
       <p>三国 · 聚会 · 运筹 ｜ 3–6 人 ｜ 一局 40 分钟</p>
     </div>
   </header>
+
+  <div class="zl-tut-entry-wrap">
+    <button class="zl-tut-entry" id="tutBtn" type="button">
+      <span class="zl-tut-entry-seal" aria-hidden="true">教</span>
+      <span class="zl-tut-entry-main">
+        <b id="tutEntryTitle">第一次来？先走 3 分钟新手教学</b>
+        <em id="tutEntrySub">不用等人、不用注册：跟着点一遍，出牌连锁和起事占城就都会了</em>
+      </span>
+      <span class="zl-tut-entry-go" aria-hidden="true">开始</span>
+    </button>
+  </div>
 
   <main class="zl-home-grid">
     <section class="zl-panel zl-create">
@@ -142,8 +154,9 @@
     <!-- 左手诸侯 -->
     <aside class="zl-seat-col zl-seat-col-left" id="seatsLeft"></aside>
 
-    <!-- 中央：州郡偏上，我的行动偏下 -->
+    <!-- 中央：州郡偏上，我的行动偏下；操作条钉在最下面，永远够得着 -->
     <main class="zl-center">
+      <div class="zl-center-scroll">
       <section class="zl-lobby-seats" id="seatCard">
         <div class="zl-lobby-head"><h3>入座的诸侯</h3></div>
         <div id="seatList" class="zl-seat-list"></div>
@@ -182,6 +195,7 @@
       </section>
 
       <section class="zl-collect" id="collectStrip"></section>
+      </div>
 
       <section class="zl-actions" id="actionBar"></section>
     </main>
@@ -213,6 +227,62 @@
   </div>
 </div>
 
+<!-- ======================= 新手教学 ======================= -->
+<div id="tutorial" class="zl-tut" hidden>
+  <header class="zl-tut-bar">
+    <button class="zl-btn zl-btn-icon" id="tutExit" type="button" title="退出教学" aria-label="退出教学">←</button>
+    <div class="zl-tut-bar-main">
+      <b>新手教学</b>
+      <span id="tutStepNo">第 1 步 / 共 22 步</span>
+    </div>
+    <div class="zl-tut-progress" aria-hidden="true"><i id="tutProgress"></i></div>
+    <button class="zl-btn zl-btn-mini" id="tutRestart" type="button">重来</button>
+  </header>
+
+  <main class="zl-tut-stage">
+    <div class="zl-tut-inner">
+    <div class="zl-tut-rival" id="tutRival"></div>
+
+    <div class="zl-tut-final" id="tutFinal" hidden></div>
+
+    <div class="zl-tut-board" id="tutBoard"></div>
+
+    <section class="zl-tut-me" id="tutMe">
+      <div class="zl-tut-me-head" id="tutMeHead"></div>
+      <div class="zl-tut-cells">
+        <div class="zl-tut-cell" id="tutFieldCell">
+          <span class="zl-mini-label">面前区 <em id="tutFieldHint"></em></span>
+          <div class="zl-tut-row zl-tut-field" id="tutField"></div>
+        </div>
+        <div class="zl-tut-cell" id="tutHandCell">
+          <span class="zl-mini-label">手牌 <em id="tutHandHint"></em></span>
+          <div class="zl-tut-row" id="tutHand"></div>
+        </div>
+        <div class="zl-tut-cell" id="tutMoteCell">
+          <span class="zl-mini-label">计谋 <em>不占行动</em></span>
+          <div class="zl-tut-row" id="tutMotes"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="zl-tut-event" id="tutEvent" hidden></div>
+
+    <section class="zl-tut-actions" id="tutActions"></section>
+    </div>
+  </main>
+
+  <aside class="zl-tut-coach" id="tutCoach" aria-live="polite">
+    <span class="zl-tut-coach-seal" aria-hidden="true">师</span>
+    <div class="zl-tut-coach-main">
+      <span class="zl-tut-kicker" id="tutKicker">第 1 步</span>
+      <h3 id="tutTitle">新手教学</h3>
+      <p class="zl-tut-text" id="tutText"></p>
+      <p class="zl-tut-hint" id="tutHint"></p>
+    </div>
+    <div class="zl-tut-coach-acts" id="tutCoachActs"></div>
+  </aside>
+</div>
+
 <div id="toast" class="zl-toast" role="status" aria-live="polite"></div>
 
 <!-- 进场取名：进入房间前必须先有一个名号 -->
@@ -233,6 +303,22 @@
     <div class="zl-modal-actions">
       <button class="zl-btn zl-btn-primary zl-btn-lg" id="nameGateOk" type="button">入席</button>
     </div>
+  </div>
+</div>
+
+<!-- 卡牌大图：点卡面外的空白处（或按 Esc）返回 -->
+<div id="cardZoom" class="zl-zoom" hidden>
+  <div class="zl-zoom-stage">
+    <figure class="zl-zoom-card" role="dialog" aria-modal="true" aria-labelledby="zoomTitle" tabindex="-1">
+      <div class="zl-zoom-art"><img id="zoomImg" alt="" /></div>
+      <figcaption class="zl-zoom-cap">
+        <span class="zl-zoom-kicker" id="zoomKicker"></span>
+        <h3 id="zoomTitle">卡牌</h3>
+        <p class="zl-zoom-text" id="zoomText"></p>
+        <div class="zl-zoom-acts" id="zoomActs"></div>
+        <p class="zl-zoom-hint">点卡面外的空白处，或按 Esc 返回</p>
+      </figcaption>
+    </figure>
   </div>
 </div>
 
