@@ -970,6 +970,14 @@ button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var
 }
 .zl-collect-chip.is-done .zl-collect-num{ color:#4c3b7a; font-weight:700; }
 .zl-collect-gain{ font-size:.66rem; opacity:.75; }
+.zl-select{
+  font:inherit; font-size:.86rem; color:var(--ink);
+  padding:.34rem .5rem; min-width:18rem; max-width:100%;
+  border:1px solid var(--line); border-radius:.45rem;
+  background:#fffdf8; box-shadow:0 1px 0 #fff inset;
+}
+.zl-select:focus{ outline:2px solid var(--accent-soft); outline-offset:1px; }
+
 .zl-collect-tip{
   flex:0 0 auto; padding-left:.15rem;
   font-size:.68rem; color:var(--ink-3); white-space:nowrap;

@@ -190,30 +190,43 @@ function getEngine() {
 // AI 策略模块（同 engine 一样热加载）
 // ---------------------------------------------------------------------------
 
-const AI_PATH = path.join(__dirname, 'ai.js');
-let aiCache = null;
-let aiMtime = 0;
+// 两套 AI：
+//   basic = ai.js（启发式规则，快、稳，2026 年一直用到现在的陪练）
+//   pro   = ai-pro.js（全局评估 + 1-ply 试算，实测对 basic 胜率高 8–10pp）
+// 各自的 mtime 单独判断，改哪个热加载哪个，不影响另一个。
+const AI_LEVELS = {
+  basic: { file: path.join(__dirname, 'ai.js'), cache: null, mtime: 0 },
+  pro: { file: path.join(__dirname, 'ai-pro.js'), cache: null, mtime: 0 },
+};
 
-function getAI() {
+function normalizeAiLevel(x) {
+  return x === 'basic' ? 'basic' : 'pro';   // 默认高级：房主不选就是最强的
+}
+
+function getAI(level) {
+  const key = normalizeAiLevel(level);
+  const slot = AI_LEVELS[key];
   let st;
   try {
-    st = fs.statSync(AI_PATH);
+    st = fs.statSync(slot.file);
   } catch (e) {
-    return aiCache;
+    // 高级 AI 文件缺失时退回基础 AI，绝不让牌桌因为一个文件没部署就停摆
+    return key === 'pro' ? getAI('basic') : slot.cache;
   }
-  if (aiCache && st.mtimeMs === aiMtime) return aiCache;
+  if (slot.cache && st.mtimeMs === slot.mtime) return slot.cache;
   try {
-    const resolved = require.resolve(AI_PATH);
+    const resolved = require.resolve(slot.file);
     delete require.cache[resolved];
-    const mod = require(AI_PATH);
+    const mod = require(slot.file);
     if (mod && typeof mod.pickAction === 'function') {
-      aiCache = mod;
-      aiMtime = st.mtimeMs;
+      slot.cache = mod;
+      slot.mtime = st.mtimeMs;
     }
-    return aiCache;
+    return slot.cache;
   } catch (e) {
-    console.error('[逐鹿中原] ai.js 加载失败：', e && e.message);
-    return aiCache;
+    console.error('[逐鹿中原] ' + path.basename(slot.file) + ' 加载失败：', e && e.message);
+    if (key === 'pro') return getAI('basic');
+    return slot.cache;
   }
 }
 
@@ -335,13 +348,14 @@ function authOf(req, query) {
 // 房间
 // ---------------------------------------------------------------------------
 
-function newRoom({ code, name, hostId, trigger, heroes }) {
+function newRoom({ code, name, hostId, trigger, heroes, aiLevel }) {
   const room = {
     code,
     name,
     hostId,
     trigger,
     heroes: !!heroes,   // 主公技：可选规则，默认关闭
+    aiLevel: normalizeAiLevel(aiLevel),   // 补位 AI 的难度（basic | pro）
     phase: 'lobby', // lobby | playing | over
     round: 1,
     rev: 1,
@@ -570,6 +584,7 @@ function roomView(room, viewer) {
     name: room.name,
     trigger: room.trigger,
     heroes: room.heroes === true,
+    aiLevel: normalizeAiLevel(room.aiLevel),
     phase: room.phase,
     round: room.round,
     rev: room.rev,
@@ -634,7 +649,7 @@ const AI_MAX_ACTIONS_PER_TURN = 24; // 防死循环
 function aiStep(room) {
   if (room.phase !== 'playing' || !room.state) return false;
   const eng = getEngine();
-  const ai = getAI();
+  const ai = getAI(room.aiLevel);
   if (!eng || !ai) return false;
 
   const bot = currentAi(room);
@@ -882,13 +897,14 @@ async function handleApi(req, res, pathname, query) {
     const name = sanitizeRoomName(body.data.name, auth.session.name + ' 的战场');
     const trigger = clampTrigger(body.data.trigger);
     const heroes = body.data.heroes === true;
+    const aiLevel = normalizeAiLevel(body.data.aiLevel);
     let code = randomCode();
     let guard = 0;
     while (rooms.has(code) && guard < 100) {
       code = randomCode();
       guard += 1;
     }
-    const room = newRoom({ code, name, hostId: auth.session.id, trigger, heroes });
+    const room = newRoom({ code, name, hostId: auth.session.id, trigger, heroes, aiLevel });
     const added = addMember(room, auth.session, { asSpectator: false });
     if (added.error) {
       rooms.delete(code);

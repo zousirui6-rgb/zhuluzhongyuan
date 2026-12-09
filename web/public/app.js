@@ -296,13 +296,15 @@ async function doCreateRoom() {
   const trigger = triggerEl ? Number(triggerEl.value) : undefined;
   const heroesEl = $('heroesInput');
   const heroes = heroesEl ? heroesEl.checked === true : false;
+  const aiLevelEl = $('aiLevelInput');
+  const aiLevel = aiLevelEl && aiLevelEl.value === 'basic' ? 'basic' : 'pro';
   const btn = $('createBtn');
   btn.disabled = true;
   try {
     await ensureSession(nick);
     localStorage.setItem(LS_NAME, S.player.name);
     syncNameInputs(S.player.name);
-    const out = await api('POST', '/api/rooms', { name: roomName, trigger, heroes });
+    const out = await api('POST', '/api/rooms', { name: roomName, trigger, heroes, aiLevel });
     const code = (out.room && out.room.code) || out.code;
     if (!code) throw new Error('服务端没有返回房间号');
     sessionStorage.setItem('zl_joined_' + code, '1');
