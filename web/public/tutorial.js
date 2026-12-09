@@ -246,9 +246,16 @@ function renderBoard() {
     img.decoding = 'async';
     node.appendChild(img);
 
+    // 分值角标：和正式对局一致，卡面印的「N 分」在这个尺寸下看不清
+    if (z.value != null) node.appendChild(el('span', 'zl-zhou-score', z.value + '分'));
+
     const line = el('div', 'zl-zhou-reqline');
-    line.appendChild(el('b', '', needTotal(z) + ' 张'));
-    line.appendChild(document.createTextNode(' ｜ ' + z.text));
+    line.appendChild(el('b', '', needTotal(z) + '张｜'));
+    z.text.split(/\s*＋\s*/).forEach((part, i) => {
+      const p = part.replace(/\s*×\s*/g, '×').trim();
+      if (!p) return;
+      line.appendChild(el('span', 'zl-req-part', (i ? '＋' : '') + p));
+    });
     node.appendChild(line);
 
     if (taken) node.appendChild(el('span', 'zl-tut-taken', '已占'));

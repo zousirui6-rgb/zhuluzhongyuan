@@ -745,12 +745,31 @@ function renderBoard(v) {
     });
     node.appendChild(img);
 
-    // 条件叠加条：卡面图印的是旧条件，一律以引擎返回的 need 文案为准
+    // 分值角标：卡面右上那圈「N 分」在 138px 宽时只剩几个像素，玩家反馈看不清，
+    // 一律用 DOM 角标顶上去（计谋推过分时以引擎值为准，卡面印的是原始值）
+    if (z.value != null) {
+      // 带上「分」字：桌面上到处是「N 张」，光一个数字容易被读成张数
+      const scoreTag = el('span', 'zl-zhou-score', z.value + '分');
+      const baseNote = z.baseValue != null && z.baseValue !== z.value ? `（原 ${z.baseValue} 分）` : '';
+      scoreTag.title = `起事可得 ${z.value} 分` + baseNote;
+      node.appendChild(scoreTag);
+    }
+
+    // 条件叠加条：常显，卡面图印的条件字同样太小
     const reqText = reqTextOf(z);
     if (reqText) {
       const reqLine = el('div', 'zl-zhou-reqline');
-      reqLine.appendChild(el('b', '', totalOfNeed(z) + ' 张'));
-      reqLine.appendChild(document.createTextNode(' ｜ ' + reqText));
+      // 「可起事」以前是卡片底部一枚悬浮小票，条件条常显后会和它打架，
+      // 改成条件条内部的一枚标签：跟着条一起长高，永不重叠
+      if (isPlayable) reqLine.appendChild(el('span', 'zl-req-can', '可起事'));
+      reqLine.appendChild(el('b', '', totalOfNeed(z) + '张｜'));
+      // 窄卡一行只放得下 7–9 个字：每个条件单独 nowrap（「蜀势力×4」不许拆开），
+      // 只允许在「＋」前换行，且把 ＋ 挂在后一个条件头上，行首才是 ＋ 而不是行尾飘一个
+      reqText.split(/\s*＋\s*/).forEach((part, i) => {
+        const p = part.replace(/\s*×\s*/g, '×').trim();
+        if (!p) return;
+        reqLine.appendChild(el('span', 'zl-req-part', (i ? '＋' : '') + p));
+      });
       node.appendChild(reqLine);
     }
 

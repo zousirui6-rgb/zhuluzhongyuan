@@ -20,3 +20,6 @@ _build/old_zhous/
 _build/mote_face/
 _build/*.png
 _build/*.jpg
+
+# 被流程覆盖的文件临时备份
+_build/backup/

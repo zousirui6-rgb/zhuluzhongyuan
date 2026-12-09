@@ -477,28 +477,33 @@ button.zl-zhou.is-inspect:focus-visible::after{ opacity:1; }
 .zl-zhou-art.is-playable:hover .zl-zhou-img{ transform:scale(1.03); filter:brightness(1.06); }
 .zl-zhou-art.is-taken .zl-zhou-img{ filter:saturate(.45) brightness(.85); }
 
-/* 「可起事」角标（图版） */
-.zl-zhou-art.is-playable{ cursor:pointer; }
-.zl-zhou-art.is-playable::after{
-  content:"可起事"; position:absolute; left:50%; bottom:.35rem; transform:translateX(-50%); z-index:3;
-  font-size:.66rem; letter-spacing:.08em; color:#fff; background:var(--ok);
-  padding:.08em .5em; border-radius:99px;
-  box-shadow:0 2px 6px -2px rgba(0,0,0,.8);
+/* 分值角标（图版）：盖住卡面右上那枚印得过小的「N 分」，常显、放大 */
+.zl-zhou-art .zl-zhou-score{
+  top:.3rem; right:.3rem; left:auto;
+  width:auto; min-width:2.35rem; height:1.6rem; padding:0 .34rem;
+  border-radius:99px;
+  font-size:1.06rem; font-weight:800; line-height:1; letter-spacing:.02em;
+  z-index:4;
+  border:2px solid #fdf5e6;
+  box-shadow:0 3px 10px -3px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.35);
 }
+
+/* 「可起事」角标（图版）已挪进条件条内部，见 .zl-req-can */
+.zl-zhou-art.is-playable{ cursor:pointer; }
 .zl-zhou-art.is-selected{
   border-color:var(--accent);
   box-shadow:0 0 0 3px var(--accent-soft), 0 0 0 2px var(--accent), 0 12px 24px -16px rgba(0,0,0,.9);
 }
 
-/* 州郡放大镜 */
+/* 州郡放大镜：挪到顶部，与「N分」角标并排成一簇，底部整条让给条件文字 */
 .zl-zhou-zoom{
-  position:absolute; left:.32rem; bottom:.32rem; z-index:3;
-  width:20px; height:20px; line-height:18px; text-align:center;
-  font-size:.72rem; color:#f3e3bd;
-  background:rgba(16,13,10,.7);
+  position:absolute; top:.52rem; right:3.6rem; left:auto; bottom:auto; z-index:4;
+  width:1.3rem; height:1.2rem; line-height:1.02rem; text-align:center;
+  font-size:.78rem; color:#f3e3bd;
+  background:rgba(16,13,10,.72);
   border:1px solid rgba(220,190,130,.45);
   border-radius:5px;
-  cursor:zoom-in; opacity:.55; transition:opacity .15s ease, background .15s ease;
+  cursor:zoom-in; opacity:.8; transition:opacity .15s ease, background .15s ease;
 }
 .zl-zhou-art:hover .zl-zhou-zoom, .zl-zhou-art:focus-visible .zl-zhou-zoom{ opacity:1; }
 .zl-zhou-zoom:hover{ background:rgba(30,24,16,.95); color:#fff; }
@@ -838,7 +843,9 @@ button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var
   gap:.4rem;
 }
 .zl-center.is-operating .zl-panel-foot{ display:none; }
-.zl-center.is-operating .zl-zhou-reqline{ font-size:.68rem; padding:.3rem .2rem .18rem; }
+.zl-center.is-operating .zl-zhou-reqline{ font-size:.82rem; padding:.34rem 1.7rem .26rem .4rem; }
+.zl-center.is-operating .zl-zhou-art .zl-zhou-score{ min-width:1.9rem; height:1.35rem; font-size:.92rem; padding:0 .26rem; }
+.zl-center.is-operating .zl-zhou-zoom{ top:.46rem; right:2.85rem; }
 
 /* 操作面板高、牌桌放不下时（见 app.js fitCenter）：只收州郡牌，
    面前区 / 手牌保持完整尺寸，不裁不压 */
@@ -849,7 +856,9 @@ button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var
 }
 .zl-center.is-tight .zl-panel-foot{ display:none; }
 .zl-center.is-tight .zl-zhou-name{ font-size:.98rem; }
-.zl-center.is-tight .zl-zhou-reqline{ font-size:.68rem; }
+.zl-center.is-tight .zl-zhou-reqline{ font-size:.8rem; padding:.32rem 1.6rem .24rem .38rem; }
+.zl-center.is-tight .zl-zhou-art .zl-zhou-score{ min-width:1.85rem; height:1.3rem; font-size:.9rem; padding:0 .24rem; }
+.zl-center.is-tight .zl-zhou-zoom{ top:.44rem; right:2.75rem; }
 
 .zl-actions .zl-action-group{ justify-content:center; flex-wrap:wrap; }
 .zl-actions .zl-actions-head{ justify-content:center; }
@@ -871,8 +880,12 @@ button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var
 /* 连锁起事：中央就 4 座城，排成一行四列，别占两行高度（牌桌要高点） */
 .zl-opts-zhou{ display:grid; grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); gap:.4rem; }
 .zl-opts-zhou .zl-opt{ min-width:0; max-width:100%; padding:.38em .55em; }
+/* 起事的条件说明：.64rem 加省略号等于看不见，放大并允许两行 */
 .zl-opts-zhou .zl-opt-main{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
-.zl-opts-zhou .zl-opt-note{ font-size:.64rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.zl-opts-zhou .zl-opt-note{
+  font-size:.74rem; line-height:1.32; white-space:normal;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:100%;
+}
 .zl-opt{
   display:inline-flex; flex-direction:column; align-items:flex-start; gap:.05rem;
   padding:.42em .8em; min-height:40px;
@@ -1163,19 +1176,29 @@ button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var
 /* 州郡卡面：条件已印在卡图挂轴上，这里只作小尺寸下的辅助——悬停/聚焦时才浮出 */
 .zl-zhou-reqline{
   position:absolute; left:0; right:0; bottom:0; z-index:2;
-  padding:.55rem .35rem .3rem;
-  background:linear-gradient(180deg, rgba(12,10,8,.0), rgba(10,8,6,.92) 38%, rgba(10,8,6,.97));
-  color:#f6ead0; font-size:clamp(.72rem, .82vw, .86rem); line-height:1.45; text-align:center;
-  letter-spacing:.01em; pointer-events:none;
+  /* 右侧不再给放大镜让位（放大镜挪到顶部与分数角标并排），条件条用满卡宽 */
+  padding:.34rem .34rem .28rem .34rem;
+  background:linear-gradient(180deg, rgba(12,10,8,0), rgba(10,8,6,.9) 26%, rgba(8,6,5,.97));
+  color:#ffeccc; font-size:clamp(.84rem, .96vw, 1rem); line-height:1.32; text-align:center;
+  font-weight:600; letter-spacing:.01em; pointer-events:none;
   border-radius:0 0 11px 11px;
   border-top:1px solid rgba(220,190,130,.35);
-  text-shadow:0 1px 2px rgba(0,0,0,.85);
-  opacity:0; transition:opacity .16s ease;
+  text-shadow:0 1px 2px rgba(0,0,0,.9);
 }
+/* 条件条改成常显：以前要悬停才浮出来，玩家根本不知道有这行字 */
 .zl-zhou:hover .zl-zhou-reqline,
 .zl-zhou:focus-within .zl-zhou-reqline,
 .zl-zhou.is-req .zl-zhou-reqline{ opacity:1; }
-.zl-zhou-reqline b{ color:#ffd79a; font-weight:700; }
+.zl-zhou-reqline b{ color:#ffd79a; font-weight:800; font-size:1.1em; letter-spacing:.02em; white-space:nowrap; }
+/* 单个条件不许拆行（「蜀势力×4」拆成两行最费解），只在 ＋ 前换 */
+.zl-zhou-reqline .zl-req-part{ white-space:nowrap; }
+/* 「可起事」：条件条内的绿色小票，与「N张」同排，紧随条件文字一起换行 */
+.zl-zhou-reqline .zl-req-can{
+  display:inline-block; vertical-align:.08em; margin:0 .24rem 0 0;
+  font-size:.74rem; font-weight:700; letter-spacing:.06em; color:#fff; background:var(--ok);
+  padding:.04em .6em; border-radius:99px; text-shadow:none;
+  white-space:nowrap;
+}
 
 .zl-dock-chat{ display:flex; flex-direction:column; min-height:0; }
 /* 议事条：横着用——左边滚动看话，右边随时能发 */
@@ -1690,7 +1713,9 @@ body.is-zoomed{ overflow:hidden; }
   width:max-content; max-width:100%; margin:0 auto;
 }
 .zl-tut-zhou{ cursor:zoom-in; }
-.zl-tut-zhou .zl-zhou-reqline{ opacity:1; font-size:.64rem; padding:.3rem .2rem .22rem; }
+.zl-tut-zhou .zl-zhou-reqline{ opacity:1; font-size:.78rem; padding:.28rem .24rem .22rem; }
+.zl-tut-zhou .zl-zhou-art .zl-zhou-score,
+.zl-tut-zhou.zl-zhou-art .zl-zhou-score{ min-width:1.95rem; height:1.35rem; font-size:.88rem; padding:0 .24rem; top:.26rem; right:.26rem; }
 .zl-tut-taken{
   position:absolute; inset:0; display:grid; place-items:center;
   font-size:1.05rem; font-weight:700; letter-spacing:.32em; text-indent:.32em;
@@ -1971,7 +1996,9 @@ body.is-zoomed{ overflow:hidden; }
     scroll-snap-type:x proximity;
   }
   .zl-zhou-row > *{ flex:0 0 122px; scroll-snap-align:start; }
-  .zl-zhou-reqline{ font-size:.7rem; padding:.35rem .25rem .22rem; }
+  .zl-zhou-reqline{ font-size:.78rem; padding:.3rem .26rem .24rem; }
+  .zl-zhou-art .zl-zhou-score{ min-width:2rem; height:1.4rem; font-size:.95rem; padding:0 .26rem; top:.26rem; right:.26rem; }
+  .zl-zhou-zoom{ top:.42rem; right:2.9rem; }
   .zl-me-panel{ padding:.55rem .6rem .7rem; min-height:0; }
   .zl-opts-zhou{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem; }
   /* 手机上三格是上下堆叠的，别给手牌/计谋加高度上限（会切掉半张牌） */
@@ -2077,7 +2104,8 @@ body.is-zoomed{ overflow:hidden; }
   .zl-tut-stage{ padding-bottom:168px; }
   .zl-tut-inner{ gap:.5rem; }
   .zl-tut-board{ grid-template-columns:repeat(4,minmax(0,110px)); }
-  .zl-tut-zhou .zl-zhou-reqline{ font-size:.6rem; }
+  .zl-tut-zhou .zl-zhou-reqline{ font-size:.72rem; padding:.24rem .2rem .18rem; }
+  .zl-tut-zhou .zl-zhou-score{ min-width:1.75rem; height:1.25rem; font-size:.82rem; }
   .zl-tut-coach{ bottom:8px; padding:.6rem .85rem .7rem; }
   .zl-tut-text{ font-size:.84rem; line-height:1.55; }
   .zl-tut-hint{ margin-top:.3rem; font-size:.78rem; padding:.22rem .42rem; }
