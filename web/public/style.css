@@ -624,6 +624,9 @@ button.zl-zhou.is-inspect:focus-visible::after{ opacity:1; }
 }
 .zl-mini-label em{ font-style:normal; opacity:.8; letter-spacing:0; }
 
+/* 面前区超过回末 13 张：标题数字转朱红，提示这是「必须处理」的状态 */
+.zl-field-wrap.is-over > .zl-mini-label em{ color:#b23a10; opacity:1; font-weight:700; }
+
 /* 面前区 / 手牌 / 计谋 三格并排：每格一个方框，边框把三类牌分开，
    竖方向只占一行牌的高度，把下方空间留给操作条。 */
 .zl-me-body{
@@ -859,6 +862,11 @@ button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var
   padding-left:.55rem; border-left:3px solid var(--accent);
   line-height:1.45;
 }
+/* 面前区超限：这不是「建议」，是不处理就结束不了回合，颜色也提一档 */
+.zl-actions-prompt.is-warn{
+  color:#8c2f0c; border-left-color:#b23a10;
+  background:linear-gradient(90deg,rgba(178,58,16,.08),transparent 70%);
+}
 .zl-opts{ display:flex; gap:.4rem; flex-wrap:wrap; }
 /* 连锁起事：中央就 4 座城，排成一行四列，别占两行高度（牌桌要高点） */
 .zl-opts-zhou{ display:grid; grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); gap:.4rem; }
@@ -921,16 +929,25 @@ button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var
   border:1px solid rgba(93,58,134,.28);
 }
 
-/* 名将收集条：8 组一行放不下就换行（信息不能藏起来） */
+/* 名将收集：收起态一行进度签，点开是 8 组明细框 */
 .zl-collect{
   flex:0 0 auto;
-  display:flex; align-items:center; gap:.3rem .34rem; flex-wrap:wrap;
-  padding:.3rem .7rem .34rem;
+  display:flex; flex-direction:column;
+  padding:.26rem .5rem .3rem;
   /* 收集条也是块面板：直接摊在麻布上时这些浅色小签几乎看不见 */
   background:linear-gradient(180deg,#fffdf8,#f8f1e2);
   border:1px solid var(--line); border-radius:var(--radius-m);
   box-shadow:0 1px 0 #fff inset, 0 6px 14px -12px rgba(72,48,22,.6);
 }
+.zl-collect-bar{
+  display:flex; align-items:center; gap:.28rem .34rem; flex-wrap:wrap;
+  width:100%; margin:0; padding:.14rem .3rem;
+  font:inherit; text-align:left; color:inherit;
+  background:none; border:1px solid transparent; border-radius:var(--radius-s);
+  cursor:pointer;
+}
+.zl-collect-bar:hover{ background:rgba(120,92,54,.06); }
+.zl-collect-bar:focus-visible{ outline:2px solid rgba(93,58,134,.45); outline-offset:1px; }
 .zl-collect-head{
   flex:0 0 auto; font-size:.7rem; color:var(--ink-2);
   letter-spacing:.12em; padding-right:.2rem;
@@ -957,6 +974,41 @@ button.zl-mo.is-selected{ border-color:var(--accent); box-shadow:0 0 0 2.5px var
   flex:0 0 auto; padding-left:.15rem;
   font-size:.68rem; color:var(--ink-3); white-space:nowrap;
 }
+.zl-collect-caret{
+  flex:0 0 auto; width:0; height:0; margin-left:.02rem;
+  border-left:4px solid transparent; border-right:4px solid transparent;
+  border-top:5px solid var(--ink-3);
+  transition:transform .18s ease;
+}
+.zl-collect.is-open .zl-collect-caret{ transform:rotate(180deg); }
+
+/* 明细框：每组一张小卡，5 个人名一横排 */
+.zl-collect-panel{ padding:.24rem .1rem .04rem; }
+.zl-collect-grid{
+  display:grid; gap:.34rem;
+  grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr));
+}
+.zl-collect-card{
+  padding:.28rem .42rem .3rem; border-radius:.45rem;
+  background:rgba(120,92,54,.045); border:1px solid rgba(120,92,54,.14);
+}
+.zl-collect-card.is-part{ background:rgba(180,140,60,.09); border-color:rgba(180,140,60,.3); }
+.zl-collect-card.is-done{ background:rgba(93,58,134,.1); border-color:rgba(93,58,134,.32); }
+.zl-collect-card-head{
+  display:flex; align-items:baseline; gap:.3rem; margin-bottom:.2rem;
+}
+.zl-collect-card-name{ font-size:.74rem; letter-spacing:.04em; color:var(--ink); }
+.zl-collect-card-tag{
+  font-style:normal; font-size:.62rem; color:var(--ink-3);
+  padding:.02rem .26rem; border-radius:.3rem; background:rgba(120,92,54,.1);
+}
+.zl-collect-card-num{ margin-left:auto; font-size:.66rem; color:var(--ink-3); }
+.zl-collect-card.is-done .zl-collect-card-num{ color:#4c3b7a; font-weight:700; }
+.zl-collect-names{ display:flex; flex-wrap:wrap; gap:.1rem .34rem; }
+.zl-collect-person{ font-size:.72rem; color:var(--ink-3); }
+.zl-collect-person.is-got{ font-weight:700; color:var(--ink); }
+.zl-collect-card.is-done .zl-collect-person.is-got{ color:#3c2c6b; }
+.zl-collect-note{ margin-top:.26rem; font-size:.64rem; color:var(--ink-3); line-height:1.5; }
 .zl-hero-pick{ display:flex; flex-direction:column; gap:.35rem; align-items:stretch; }.zl-hero-pick .zl-btn{ text-align:left; }
 .zl-check{ display:flex; gap:.45rem; align-items:flex-start; font-size:.78rem; }
 .zl-check input{ margin-top:.15rem; }

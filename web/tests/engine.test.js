@@ -2535,11 +2535,13 @@ function moteScene(moteName, opts = {}) {
   return { e, state, seat, others, nextSeat, mote };
 }
 
-test('计谋 01 瞒天过海：摸 3 张再弃 1 张（净 +2 手牌）', () => {
+test('计谋 01 瞒天过海：摸 2 张再弃 1 张（净 +1 手牌）＋ 1 粮', () => {
   const { e, state, seat, mote } = moteScene('瞒天过海');
   const before = handOf(state, seat).length;
+  const beforeGrain = grainOf(state, seat);
   const after = must(actPlayMote(e, state, seat, mote), '打瞒天过海', state);
-  assert.equal(handOf(after, seat).length, before + 2, `应净 +2 手牌\n${digest(after)}`);
+  assert.equal(handOf(after, seat).length, before + 1, `应净 +1 手牌\n${digest(after)}`);
+  assert.equal(grainOf(after, seat), beforeGrain + 1, '应得 1 粮');
   assert.equal(moOf(after, seat).length, 0, '计谋应已打出');
 });
 
@@ -2547,26 +2549,29 @@ test('计谋 02 围魏救赵：对手面前区 1 张转到我的面前区', () =
   const { e, state, seat, others, mote, nextSeat } = moteScene('围魏救赵');
   const target = others[0];
   setField(state, target, takeCards(state, ['关羽']));
+  const beforeGrain = grainOf(state, seat);
   const after = must(actPlayMote(e, state, seat, mote, { targetSeat: target }), '打围魏救赵', state);
   assert.equal(fieldOf(after, target).length, 0, `对手面前区应被搬空\n${digest(after)}`);
   assert.deepEqual(fieldOf(after, seat).map((c) => c.name), ['关羽'], '抢来的牌应在我的面前区');
+  assert.equal(grainOf(after, seat), beforeGrain - 1, '夺牌应消耗 1 粮');
   void nextSeat;
 });
 
-test('计谋 03 借刀杀人：对手弃 2 张手牌，我摸 1 张', () => {
+test('计谋 03 借刀杀人：对手弃 1 张手牌，我摸 1 张', () => {
   const { e, state, seat, others, mote } = moteScene('借刀杀人');
   const target = others[0];
   const beforeTarget = handOf(state, target).length;
   const beforeMine = handOf(state, seat).length;
   const after = must(actPlayMote(e, state, seat, mote, { targetSeat: target }), '打借刀杀人', state);
-  assert.equal(handOf(after, target).length, beforeTarget - 2, `对手应弃 2 张\n${digest(after)}`);
+  assert.equal(handOf(after, target).length, beforeTarget - 1, `对手应弃 1 张\n${digest(after)}`);
   assert.equal(handOf(after, seat).length, beforeMine + 1, '我应摸 1 张');
 });
 
-test('计谋 04 以逸待劳：得 1 粮，且回合末手牌补到 4 张（只当回合有效）', () => {
+test('计谋 04 以逸待劳：得 1 粮 + 摸 1 张，且回合末手牌补到 4 张（只当回合有效）', () => {
   const { e, state, seat, mote } = moteScene('以逸待劳');
   const afterMote = must(actPlayMote(e, state, seat, mote), '打以逸待劳', state);
   assert.equal(grainOf(afterMote, seat), 4, `应 +1 粮\n${digest(afterMote)}`);
+  assert.equal(handOf(afterMote, seat).length, 4, '应立即摸 1 张');
   const afterEnd = must(actEndTurn(e, afterMote, seat), '结束回合', afterMote);
   assert.equal(handOf(afterEnd, seat).length, 4, `回合末应补到 4 张\n${digest(afterEnd)}`);
   // 下一回合必须回到默认上限 3，不能永久变成 4
@@ -2575,18 +2580,45 @@ test('计谋 04 以逸待劳：得 1 粮，且回合末手牌补到 4 张（只�
   assert.ok(handOf(afterNext, turnSeat).length <= 4, '其他玩家手牌不应受影响');
 });
 
-test('计谋 05 趁火打劫：从每名对手各抢 1 粮', () => {
-  const { e, state, seat, others, mote } = moteScene('趁火打劫');
+test('计谋 05 趁火打劫：从粮最多的对手处抢 1 粮并摸 1 张（只抢一家）', () => {
+  const { e, state, seat, others, mote } = moteScene('趁火打劫', { players: 4 });
   const before = grainOf(state, seat);
+  const handBefore = handOf(state, seat).length;
   const after = must(actPlayMote(e, state, seat, mote), '打趁火打劫', state);
-  assert.equal(grainOf(after, seat), before + others.length, `应每家抢 1 粮\n${digest(after)}`);
-  others.forEach((s) => assert.equal(grainOf(after, s), 1, `对手应被抢 1 粮\n${digest(after)}`));
+  assert.equal(grainOf(after, seat), before + 1, `只抢一家，应 +1 粮\n${digest(after)}`);
+  assert.equal(handOf(after, seat).length, handBefore + 1, '应摸 1 张武将牌');
+  const stolen = others.filter((s) => grainOf(after, s) === 1).length;
+  assert.equal(stolen, 1, `应恰好 1 家被抢（实际 ${stolen} 家）\n${digest(after)}`);
+  const untouched = others.filter((s) => grainOf(after, s) === 2).length;
+  assert.equal(untouched, 2, '另外两家的粮草不应被动');
 });
 
-test('计谋 06 声东击西：对手下回合不能使用计谋卡', () => {
+test('计谋 05 趁火打劫：专挑粮最多的那位，不碰穷的', () => {
+  const { e, state, seat, others, mote } = moteScene('趁火打劫', { players: 4 });
+  setGrain(state, others[0], 1);
+  setGrain(state, others[1], 5);
+  setGrain(state, others[2], 3);
+  const after = must(actPlayMote(e, state, seat, mote), '打趁火打劫', state);
+  assert.equal(grainOf(after, others[1]), 4, `应从 5 粮那位抢（实际 ${grainOf(after, others[1])}）\n${digest(after)}`);
+  assert.equal(grainOf(after, others[0]), 1, '粮少的不该被抢');
+  assert.equal(grainOf(after, others[2]), 3, '次富的也不该被抢');
+});
+
+test('计谋 05 趁火打劫：全场都没粮时仍可打出，不报错也没收益', () => {
+  const { e, state, seat, others, mote } = moteScene('趁火打劫', { players: 4 });
+  others.forEach((s) => setGrain(state, s, 0));
+  const before = grainOf(state, seat);
+  const after = must(actPlayMote(e, state, seat, mote), '打趁火打劫', state);
+  assert.equal(grainOf(after, seat), before, '无人有粮时收益为 0');
+  assert.equal(moOf(after, seat).length, 0, '计谋仍应打出');
+});
+
+test('计谋 06 声东击西：对手下回合不能使用计谋卡，我 +1 粮', () => {
   const { e, state, seat, nextSeat, mote } = moteScene('声东击西');
   const targetMote = giveMote(state, nextSeat, '无中生有');
+  const beforeGrain = grainOf(state, seat);
   const after = must(actPlayMote(e, state, seat, mote, { targetSeat: nextSeat }), '打声东击西', state);
+  assert.equal(grainOf(after, seat), beforeGrain + 1, '应得 1 粮');
   const next = must(actEndTurn(e, after, seat), '结束回合', after);
   assert.equal(next.turnSeat, nextSeat, '应轮到被指定的对手');
   const blocked = actPlayMote(e, next, nextSeat, targetMote);
@@ -2600,16 +2632,16 @@ test('计谋 07 无中生有：1 粮 + 摸 1 张', () => {
   assert.equal(handOf(after, seat).length, 4, '应摸 1 张');
 });
 
-test('计谋 08 暗度陈仓：面前区 1 张回手 + 2 粮', () => {
+test('计谋 08 暗度陈仓：面前区 1 张回手 + 3 粮', () => {
   const { e, state, seat, mote } = moteScene('暗度陈仓');
   setField(state, seat, takeCards(state, ['孙策', '甘宁']));
   const after = must(actPlayMote(e, state, seat, mote), '打暗度陈仓', state);
   assert.equal(fieldOf(after, seat).length, 1, '面前区应少 1 张');
   assert.equal(handOf(after, seat).length, 4, '手牌 +1');
-  assert.equal(grainOf(after, seat), 5, '粮 +2');
+  assert.equal(grainOf(after, seat), 6, '粮 +3');
 });
 
-test('计谋 09 隔岸观火：州郡分值 +1，自己占下时额外 +1 粮', () => {
+test('计谋 09 隔岸观火：州郡分值 +1（不再额外给粮）', () => {
   const { e, state, seat, mote } = moteScene('隔岸观火');
   const z = rigUprisingScene(state, seat, '徐州', takeCards(state, ['张辽', '许褚', '典韦']), 3);
   const baseValue = z.value;
@@ -2618,7 +2650,8 @@ test('计谋 09 隔岸观火：州郡分值 +1，自己占下时额外 +1 粮', 
   const shown = view.board.find((c) => c.id === z.id);
   assert.equal(shown.value, baseValue + 1, `分值应 +1（view 显示 ${shown.value}）`);
   const afterUp = must(actStartUprising(e, afterMote, seat, '徐州'), '占下被加分的城', afterMote);
-  assert.equal(grainOf(afterUp, seat), 4, `占下应额外 +1 粮（3 → ${grainOf(afterUp, seat)}）\n${digest(afterUp)}`);
+  // v5.12：取消了「占下额外 +1 粮」，只保留分值 +1，避免这张牌的收益随局面翻倍
+  assert.equal(grainOf(afterUp, seat), 3, `占下不应再额外加粮（3 → ${grainOf(afterUp, seat)}）\n${digest(afterUp)}`);
   const myView = e.view({ state: afterUp, seat }).players.find((p) => p.seat === seat);
   assert.equal(myView.zhouValue, baseValue + 1, `计分应按加分后的分值（实际 ${myView.zhouValue}）`);
 });
@@ -2631,7 +2664,7 @@ test('计谋 10 笑里藏刀：弃置对手面前区 2 张', () => {
   assert.equal(fieldOf(after, target).length, 1, `对手面前区应只剩 1 张\n${digest(after)}`);
 });
 
-test('计谋 11 李代桃僵：我 1 张手牌换走对手面前区 1 张', () => {
+test('计谋 11 李代桃僵：我 1 张手牌换走对手面前区 1 张，固定 +2 粮', () => {
   const { e, state, seat, others, mote } = moteScene('李代桃僵');
   const target = others[0];
   setField(state, target, takeCards(state, ['关羽']));
@@ -2641,22 +2674,22 @@ test('计谋 11 李代桃僵：我 1 张手牌换走对手面前区 1 张', () =
   assert.equal(fieldOf(after, target).length, 1, '对手面前区应换成我的牌');
   const given = fieldOf(after, target)[0].name;
   assert.ok(myHandBefore.includes(given), `换给对手的应是我的手牌（实际 ${given}）`);
-  assert.equal(grainOf(after, seat), 4, '换得武将应 +1 粮');
+  assert.equal(grainOf(after, seat), 5, '应固定 +2 粮（不再看换到的是不是武将）');
 });
 
-test('计谋 12 顺手牵羊：随机抽对手 2 张手牌', () => {
+test('计谋 12 顺手牵羊：随机抽对手 1 张手牌', () => {
   const { e, state, seat, others, mote } = moteScene('顺手牵羊');
   const target = others[0];
   const after = must(actPlayMote(e, state, seat, mote, { targetSeat: target }), '打顺手牵羊', state);
-  assert.equal(handOf(after, target).length, 1, `对手应只剩 1 张\n${digest(after)}`);
-  assert.equal(handOf(after, seat).length, 5, '我应得 2 张');
+  assert.equal(handOf(after, target).length, 2, `对手应只剩 2 张\n${digest(after)}`);
+  assert.equal(handOf(after, seat).length, 4, '我应得 1 张');
 });
 
-test('计谋 13 打草惊蛇：公开对手手牌 + 1 粮', () => {
+test('计谋 13 打草惊蛇：公开对手手牌 + 2 粮', () => {
   const { e, state, seat, others, mote } = moteScene('打草惊蛇');
   const target = others[0];
   const after = must(actPlayMote(e, state, seat, mote, { targetSeat: target }), '打打草惊蛇', state);
-  assert.equal(grainOf(after, seat), 4, '应 +1 粮');
+  assert.equal(grainOf(after, seat), 5, '应 +2 粮');
   const view = e.view({ state: after, seat });
   const pv = view.players.find((p) => p.seat === target);
   assert.ok(Array.isArray(pv.hand) && pv.hand.length === 3, `对手手牌应对所有人生效可见\n${digest(after)}`);
@@ -2728,7 +2761,7 @@ test('计谋 19 釜底抽薪：对手失去 3 粮（不足全失）', () => {
   assert.equal(grainOf(after, target), 2, `5 → 2\n${digest(after)}`);
 });
 
-test('计谋 20 浑水摸鱼：两名对手各随机弃 1 张，我摸 1 张', () => {
+test('计谋 20 浑水摸鱼：两名对手各随机弃 1 张（不再附带摸牌）', () => {
   const { e, state, seat, others, mote } = moteScene('浑水摸鱼');
   const after = must(
     actPlayMote(e, state, seat, mote, { targetSeats: [others[0], others[1]] }),
@@ -2736,7 +2769,7 @@ test('计谋 20 浑水摸鱼：两名对手各随机弃 1 张，我摸 1 张', (
     state
   );
   others.forEach((s) => assert.equal(handOf(after, s).length, 2, `对手应弃 1 张\n${digest(after)}`));
-  assert.equal(handOf(after, seat).length, 4, '我应摸 1 张');
+  assert.equal(handOf(after, seat).length, 3, 'v5.12：自己不再摸牌，手牌不变');
 });
 
 test('计谋 21 金蝉脱壳：弃 1 张，抽 1 张计谋 + 1 粮', () => {
@@ -2758,11 +2791,14 @@ test('计谋 22 关门捉贼：对手下回合不能出牌连锁 + 我 1 粮', (
   assert.ok(!blocked.state, `下回合不该能出牌连锁，却成功了\n${digest(next)}`);
 });
 
-test('计谋 23 远交近攻：从上下家各抽 1 张', () => {
+test('计谋 23 远交近攻：从上下家各抽 1 张，然后自己弃 2 张', () => {
   const { e, state, seat, others, mote } = moteScene('远交近攻');
   const after = must(actPlayMote(e, state, seat, mote), '打远交近攻', state);
-  assert.equal(handOf(after, seat).length, 5, '我应得 2 张');
+  assert.equal(handOf(after, seat).length, 3, `抽 2 再弃 2，手牌净不变\n${digest(after)}`);
   others.forEach((s) => assert.equal(handOf(after, s).length, 2, '相邻两家各失 1 张'));
+  const d = (after.discard || []).filter((c) => c && c.type && c.no === undefined);
+  assert.ok((after.discard || []).length >= 2, '抽到的牌里有 2 张应进弃牌堆');
+  void d;
 });
 
 test('计谋 24 假道伐虢：对手弃 1 张面前区，我 1 粮', () => {
@@ -2785,19 +2821,20 @@ test('计谋 25 偷梁换柱：面前区与手牌互换 + 抽 1 张计谋', () =
   assert.equal(moOf(after, seat).length, 1, `应抽到 1 张计谋（实际 ${moOf(after, seat).length}）`);
 });
 
-test('计谋 26 指桑骂槐：公开对手手牌并弃其 1 张', () => {
+test('计谋 26 指桑骂槐：公开对手手牌、弃其 1 张，并 +1 粮', () => {
   const { e, state, seat, others, mote } = moteScene('指桑骂槐');
   const target = others[0];
   const after = must(actPlayMote(e, state, seat, mote, { targetSeat: target }), '打指桑骂槐', state);
   assert.equal(handOf(after, target).length, 2, '对手应弃 1 张');
+  assert.equal(grainOf(after, seat), 4, '应 +1 粮');
   const pv = e.view({ state: after, seat }).players.find((p) => p.seat === target);
   assert.ok(Array.isArray(pv.hand), '对手手牌应公开');
 });
 
-test('计谋 27 假痴不癫：对手下回合只能补到 2 张，且失 1 粮', () => {
+test('计谋 27 假痴不癫：对手下回合只能补到 2 张，且失 2 粮', () => {
   const { e, state, seat, nextSeat, mote } = moteScene('假痴不癫');
   const after = must(actPlayMote(e, state, seat, mote, { targetSeat: nextSeat }), '打假痴不癫', state);
-  assert.equal(grainOf(after, nextSeat), 1, '对手应失 1 粮');
+  assert.equal(grainOf(after, nextSeat), 0, '对手应失 2 粮（2 → 0）');
   const next = must(actEndTurn(e, after, seat), '结束回合', after);
   assert.equal(next.turnSeat, nextSeat, '应轮到被指定的对手');
   const afterTargetEnd = must(actEndTurn(e, next, nextSeat), '对手结束回合', next);
@@ -2817,23 +2854,33 @@ test('计谋 28 上屋抽梯：对手面前区的牌下回合不能用于起事'
   assert.ok(!blocked.state, `面前区已被封锁，不该能起事\n${digest(next)}`);
 });
 
-test('计谋 29 树上开花：本回合起事条件 −1 张', () => {
+test('计谋 29 树上开花：本回合起事条件 −1 张，并 +1 粮', () => {
   const { e, state, seat, mote } = moteScene('树上开花');
   const z = rigUprisingScene(state, seat, '徐州', takeCards(state, ['张辽', '许褚']), 3);
   const before = actStartUprising(e, state, seat, z);
   assert.ok(!before.state, '2 张武不该够徐州（武×3）');
   const afterMote = must(actPlayMote(e, state, seat, mote), '打树上开花', state);
+  assert.equal(grainOf(afterMote, seat), 4, '顺带应 +1 粮');
   const after = must(actStartUprising(e, afterMote, seat, z), '树上开花后以 2 张起事', afterMote);
   assert.equal(zhouCountOf(after, seat), 1, `应占下徐州\n${digest(after)}`);
 });
 
-test('计谋 30 反客为主：交换粮草，各自最多保留 4', () => {
+test('计谋 30 反客为主：我 +2 粮、对手 −1 粮（单向夺取，不再交换）', () => {
   const { e, state, seat, others, mote } = moteScene('反客为主');
   const target = others[0];
-  setGrain(state, target, 6);
   const after = must(actPlayMote(e, state, seat, mote, { targetSeat: target }), '打反客为主', state);
-  assert.equal(grainOf(after, seat), 4, '我最多留 4');
-  assert.equal(grainOf(after, target), 3, '对手拿到我原来的 3');
+  assert.equal(grainOf(after, seat), 5, '我 3 → 5');
+  assert.equal(grainOf(after, target), 1, '对手 2 → 1');
+});
+
+test('计谋 30 反客为主：对手比自己富时同样是正收益（旧版交换会亏）', () => {
+  const { e, state, seat, others, mote } = moteScene('反客为主');
+  const target = others[0];
+  setGrain(state, seat, 1);
+  setGrain(state, target, 7);
+  const after = must(actPlayMote(e, state, seat, mote, { targetSeat: target }), '打反客为主', state);
+  assert.equal(grainOf(after, seat), 3, '自己必得 2 粮');
+  assert.equal(grainOf(after, target), 6, '对手固定失 1 粮');
 });
 
 test('计谋 31 美人计：对手弃 1 张，我 +1 粮', () => {
@@ -2844,10 +2891,12 @@ test('计谋 31 美人计：对手弃 1 张，我 +1 粮', () => {
   assert.equal(grainOf(after, seat), 4, '我 +1 粮');
 });
 
-test('计谋 32 空城计：其他人不能起事该城，自己可以', () => {
+test('计谋 32 空城计：其他人不能起事该城，自己可以（并摸 1 张）', () => {
   const { e, state, seat, others, nextSeat, mote } = moteScene('空城计');
   const z = rigUprisingScene(state, nextSeat, '徐州', takeCards(state, ['关羽', '张飞', '赵云']), 3);
+  const handBefore = handOf(state, seat).length;
   const after = must(actPlayMote(e, state, seat, mote, { zhouName: '徐州' }), '打空城计', state);
+  assert.equal(handOf(after, seat).length, handBefore + 1, '应摸 1 张武将牌');
 
   const mine = e.view({ state: after, seat }).board.find((c) => c.id === z.id);
   assert.equal(mine.blocked, false, '自己不受封锁');
@@ -2898,23 +2947,25 @@ test('计谋 34 苦肉计：弃 1 张手牌 → 1 神器 + 1 粮', () => {
   assert.equal(grainOf(after, seat), 4, '应 +1 粮');
 });
 
-test('计谋 35 连环计：本回合每次自然连锁额外抽计谋（最多 2 张）', () => {
+test('计谋 35 连环计：先抽 1 张，再让本回合每次自然连锁额外抽计谋（最多 2 张）', () => {
   const { e, state, seat, mote } = moteScene('连环计');
   setHand(state, seat, takeCards(state, ['荀彧', '程昱', '钟繇'])); // 魏·文 ×3，全自然
   const afterMote = must(actPlayMote(e, state, seat, mote), '打连环计', state);
+  assert.equal(moOf(afterMote, seat).length, 1, '打出时先抽 1 张计谋（保底，空场面也不是废牌）');
   const after = must(
     actPlayChain(e, afterMote, seat, cardIds(handOf(afterMote, seat))),
     '三张文臣自然连锁',
     afterMote
   );
-  assert.equal(moOf(after, seat).length, 4, `文链 2 张 + 连环计 2 张 = 4（实际 ${moOf(after, seat).length}）\n${digest(after)}`);
+  // 3 张文臣全连锁本身给 2 张，连环计再加 2 张，加上打出时的保底 1 张
+  assert.equal(moOf(after, seat).length, 5, `保底 1 + 文链 2 + 连环 2 = 5（实际 ${moOf(after, seat).length}）\n${digest(after)}`);
 });
 
-test('计谋 36 走为上计：弃至多 2 张，每张 2 粮', () => {
+test('计谋 36 走为上计：弃至多 2 张，每张 2 粮，然后摸 1 张', () => {
   const { e, state, seat, mote } = moteScene('走为上计');
   const ids = handOf(state, seat).slice(0, 2).map((c) => c.id);
   const after = must(actPlayMote(e, state, seat, mote, { cardIds: ids }), '打走为上计', state);
-  assert.equal(handOf(after, seat).length, 1, `应弃 2 张\n${digest(after)}`);
+  assert.equal(handOf(after, seat).length, 2, `弃 2 摸 1，3 → 2\n${digest(after)}`);
   assert.equal(grainOf(after, seat), 7, `3 + 4 = 7（实际 ${grainOf(after, seat)}）`);
 });
 
@@ -3465,7 +3516,19 @@ function playChainRaw(e, state, seat, cards) {
   });
 }
 
-test('面前区上限：12 张时再打 2 张会被拒（不得越到 14 张）', () => {
+/* v5.11：13 张从「打出上限」改成「回末上限」——
+   回合内可以打过 13 张，但结束回合前必须弃回 13 张以内（trimField 只弃不换粮）。 */
+
+/** 直接按引擎协议整理面前区（只弃不换粮） */
+function trimFieldRaw(e, state, seat, ids) {
+  return e.action({
+    state: state,
+    seat: seat,
+    action: { type: 'trimField', fieldIds: ids },
+  });
+}
+
+test('面前区 12 张时再打 2 张：允许，打到 14 张', () => {
   const e = need();
   const s = newGame(4, { trigger: 9 });
   const a = s.turnSeat;
@@ -3474,14 +3537,11 @@ test('面前区上限：12 张时再打 2 张会被拒（不得越到 14 张）'
   const pair = takeCards(s, ['关羽', '张飞']); // 蜀·武，自然连锁
   setHand(s, a, pair);
 
-  const r = playChainRaw(e, s, a, pair);
-  assert.ok(r.error, `面前区 12 张时再打 2 张应被拒绝，实际通过了`);
-  assert.match(String(r.error), /13/, `拒绝理由应提到 13 张上限，实际：${r.error}`);
-  assert.equal(fieldOf(s, a).length, 12, '被拒后面前区仍应是 12 张');
-  assert.equal(handOf(s, a).length, 2, '被拒后手牌不得减少');
+  const after = must(actPlayChain(e, s, a, cardIds(pair)), '12+2 打到 14 张', s);
+  assert.equal(fieldOf(after, a).length, 14, `应打到 14 张，实际 ${fieldOf(after, a).length}`);
 });
 
-test('面前区上限：11 张时打 2 张刚好 13，允许', () => {
+test('面前区 11 张时打 2 张到 13 张：允许，且能直接结束回合', () => {
   const e = need();
   const s = newGame(4, { trigger: 9 });
   const a = s.turnSeat;
@@ -3491,9 +3551,11 @@ test('面前区上限：11 张时打 2 张刚好 13，允许', () => {
 
   const after = must(actPlayChain(e, s, a, cardIds(pair)), '11+2 打到 13 张', s);
   assert.equal(fieldOf(after, a).length, 13, `应正好 13 张，实际 ${fieldOf(after, a).length}`);
+  const ended = actEndTurn(e, after, a);
+  assert.ok(ended && ended.state, `13 张是回末上限，应能结束回合：${ended && ended.error}`);
 });
 
-test('面前区上限：满 13 张时连 1 张都打不出', () => {
+test('面前区满 13 张仍可继续出牌（第 14 张不再被拦）', () => {
   const e = need();
   const s = newGame(4, { trigger: 9 });
   const a = s.turnSeat;
@@ -3501,9 +3563,78 @@ test('面前区上限：满 13 张时连 1 张都打不出', () => {
   const one = takeCards(s, ['关羽']);
   setHand(s, a, one);
 
-  const r = actPlayChain(e, s, a, cardIds(one));
-  assert.ok(r.error, '面前区已满时应拒绝出牌');
-  assert.equal(fieldOf(s, a).length, 13, '被拒后面前区仍是 13 张');
+  const after = must(actPlayChain(e, s, a, cardIds(one)), '13 张时打第 14 张', s);
+  assert.equal(fieldOf(after, a).length, 14, `应打到 14 张，实际 ${fieldOf(after, a).length}`);
+});
+
+test('回末校验：面前区 14 张时结束回合被拒，理由点出超出张数', () => {
+  const e = need();
+  const s = newGame(4, { trigger: 9 });
+  const a = s.turnSeat;
+  setField(s, a, takeCards(s, FIELD_FULLERS).concat(takeCards(s, ['关羽'])));
+  assert.equal(fieldOf(s, a).length, 14, '场景搭建：面前区应 14 张');
+
+  const r = e.action({ state: s, seat: a, action: { type: 'endTurn' } });
+  assert.ok(r.error, '面前区 14 张时应拒绝结束回合');
+  assert.match(String(r.error), /14/, `理由应点出当前张数，实际：${r.error}`);
+  assert.match(String(r.error), /1/, `理由应点出超出张数，实际：${r.error}`);
+  assert.equal(s.turnSeat, a, '被拒后回合不应推进');
+});
+
+test('整理面前区：弃回 13 张后即可结束回合', () => {
+  const e = need();
+  const s = newGame(4, { trigger: 9 });
+  const a = s.turnSeat;
+  const field = takeCards(s, FIELD_FULLERS).concat(takeCards(s, ['关羽']));
+  setField(s, a, field);
+  const spare = field[field.length - 1]; // 关羽
+
+  const trimmed = must(trimFieldRaw(e, s, a, [spare.id]), '弃 1 张整理到 13', s);
+  assert.equal(fieldOf(trimmed, a).length, 13, `整理后应 13 张，实际 ${fieldOf(trimmed, a).length}`);
+  assert.ok(
+    !fieldOf(trimmed, a).some((c) => c.id === spare.id),
+    '被整理的牌应离开面前区'
+  );
+  const ended = actEndTurn(e, trimmed, a);
+  assert.ok(ended && ended.state, `整理到 13 张后应能结束回合：${ended && ended.error}`);
+});
+
+test('整理面前区：不占行动、不给粮草，行动用完后仍能清（防锁死）', () => {
+  const e = need();
+  const s = newGame(4, { trigger: 9 });
+  const a = s.turnSeat;
+  const field = takeCards(s, FIELD_FULLERS).concat(takeCards(s, ['关羽', '张飞']));
+  setField(s, a, field.slice(0, 15));
+  setGrain(s, a, 3);
+  // 模拟「打完最后一手牌，行动已用完」
+  s.players[a].turnDone = true;
+  s.players[a].actionUsed = true;
+
+  const trimmed = must(
+    trimFieldRaw(e, s, a, [field[13].id, field[14].id]),
+    '行动用完后整理面前区',
+    s
+  );
+  assert.equal(fieldOf(trimmed, a).length, 13, `整理后应 13 张，实际 ${fieldOf(trimmed, a).length}`);
+  assert.equal(trimmed.players[a].grain, 3, '整理面前区不该给粮草');
+  assert.equal(trimmed.players[a].turnDone, true, '整理面前区不该恢复行动');
+  const ended = actEndTurn(e, trimmed, a);
+  assert.ok(ended && ended.state, `整理后应能结束回合：${ended && ended.error}`);
+});
+
+test('整理面前区：没超限时不可用，且一次不能弃超过超出数', () => {
+  const e = need();
+  const s = newGame(4, { trigger: 9 });
+  const a = s.turnSeat;
+  const field = takeCards(s, FIELD_FULLERS).concat(takeCards(s, ['关羽']));
+  setField(s, a, field);
+
+  const tooMany = trimFieldRaw(e, s, a, [field[0].id, field[1].id]);
+  assert.ok(tooMany.error, '只超出 1 张时不能一次弃 2 张');
+
+  setField(s, a, field.slice(0, 13));
+  const notOver = trimFieldRaw(e, s, a, [field[0].id]);
+  assert.ok(notOver.error, '没超限时不应允许整理（否则等于白送弃牌）');
 });
 
 test('半连锁 · 整条同势力：魏武→魏文→魏文 成立（类型可以变）', () => {
@@ -3555,7 +3686,7 @@ test('半连锁 · 强连锁断开后，各段自己成立即可（魏武→魏�
   assert.equal(grainOf(after, a), 0, '强连锁应花掉 2 粮');
 });
 
-test('张辽·突袭：面前区满 13 张时技能不可用，且发动被拒', () => {
+test('张辽·突袭：面前区 13 张时仍可发动（越到 14 张，回末再整理）', () => {
   const e = need();
   const s = newGame(3, { heroes: ['cao', 'cao', 'cao'] });
   const a = s.turnSeat;
@@ -3566,16 +3697,15 @@ test('张辽·突袭：面前区满 13 张时技能不可用，且发动被拒',
   setHand(s, a, hand);
 
   const view = engine.view({ state: s, seat: a });
-  assert.equal(view.myHero.usable, false, '面前区满时突袭应显示为不可用');
-  assert.match(String(view.myHero.blocked || ''), /13|满/, `应提示面前区已满，实际：${view.myHero.blocked}`);
+  assert.equal(view.myHero.usable, true, '13 张只是回末上限，突袭应仍可用');
 
   const r = heroAction(e, s, a, { cardId: hand[0].id });
-  assert.ok(r.error, '面前区满时发动突袭应被拒绝');
-  assert.equal(fieldOf(s, a).length, 13, '面前区仍应是 13 张');
-  assert.equal(handOf(s, a).length, 1, '手牌不得被消耗');
+  assert.ok(r && r.state, `13 张时应允许突袭：${r && r.error}`);
+  assert.equal(fieldOf(r.state, a).length, 14, `应打到 14 张，实际 ${fieldOf(r.state, a).length}`);
+  assert.equal(handOf(r.state, a).length, 0, '手牌应被送进面前区');
 });
 
-test('计谋·围魏救赵：自己面前区满 13 张时不能夺牌（计谋不消耗）', () => {
+test('计谋·围魏救赵：面前区 13 张时仍可夺牌（计谋不消耗）', () => {
   const e = need();
   const s = newGame(3, { trigger: 9 });
   const a = s.turnSeat;
@@ -3585,9 +3715,10 @@ test('计谋·围魏救赵：自己面前区满 13 张时不能夺牌（计谋�
   const mote = giveMote(s, a, '围魏救赵');
 
   const r = actPlayMote(e, s, a, mote, { targetSeat: t });
-  assert.ok(r.error, '面前区满时围魏救赵应被拒绝');
-  assert.equal(moOf(s, a).length, 1, '被拒后计谋卡不应被消耗');
-  assert.equal(fieldOf(s, t).length, 1, '被拒后对手面前区不应少牌');
+  assert.ok(r && r.state, `13 张时应允许夺牌：${r && r.error}`);
+  assert.equal(fieldOf(r.state, a).length, 14, `应变成 14 张，实际 ${fieldOf(r.state, a).length}`);
+  assert.equal(fieldOf(r.state, t).length, 0, '对手面前区应少 1 张');
+  assert.equal(moOf(r.state, a).length, 0, '计谋卡应被消耗');
 });
 
 test('弃牌换粮：可以弃面前区的牌换粮（面前区满时的唯一出口）', () => {
@@ -3761,7 +3892,7 @@ test('名将收集：视图暴露自己的收集进度（含已收录 / 场上�
   assert.ok(Array.isArray(v.myCollections), 'view 应给出 myCollections');
   assert.equal(v.myCollections.length, 8, `应列出 8 组，实际 ${v.myCollections.length}`);
   const wei = v.myCollections.find((c) => c.id === 'mouzhu_wei');
-  assert.ok(wei, '应有曹魏谋主');
+  assert.ok(wei, '应有曹魏谋士');
   assert.equal(wei.have, 3, `应显示 3/5 已收录，实际 ${wei.have}`);
   assert.equal(wei.onField, 3, '场上同框数应为 3');
   assert.equal(wei.total, 5);

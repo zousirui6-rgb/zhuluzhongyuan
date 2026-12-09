@@ -183,6 +183,33 @@ function evaluateNeed(fieldCards, z, artifacts) {
   };
 }
 
+/**
+ * 整理面前区超限时，挑出 count 张最该丢的牌（v5.11）。
+ * 口径：先选「当前最容易打的城」，对它贡献最小的先丢——
+ * 留凑得上的、丢凑不上的。全部同分就按牌序丢，行为可预期。
+ */
+function worstFieldCards(view, myField, count) {
+  const board = view.board || [];
+  const artifacts = view.myArtifacts || 0;
+  const ranked = board
+    .map((z) => ({ z: z, missing: evaluateNeed(myField, z, artifacts).missing }))
+    .sort((a, b) => a.missing - b.missing);
+  const atoms = ranked[0] ? atomsOf(ranked[0].z) : [];
+  const score = (c) => {
+    let s = 0;
+    atoms.forEach((a) => {
+      if (a.kind === 'any' && (!a.type || a.type === c.type)) s += 3;
+      if (a.kind === 'faction' && a.faction === c.faction) s += 4;
+      if (a.kind === 'sameFaction' || a.kind === 'distinctFaction') s += 1;
+    });
+    return s;
+  };
+  return myField.slice()
+    .sort((a, b) => score(a) - score(b))
+    .slice(0, Math.max(0, count))
+    .map((c) => c.id);
+}
+
 /** AI 眼里这批手牌能凑出的最佳连锁（同势力+同类型） */
 /**
  * 找一串能连起来的牌。
@@ -192,7 +219,7 @@ function evaluateNeed(fieldCards, z, artifacts) {
  */
 function bestChain(hand, opts) {
   const o = opts || {};
-  // room：面前区还能放几张（v5.8 上限 13 张）；没位置就不要再往面前区铺牌
+  // room：面前区还能放几张（13 张是回末上限；AI 保守按 13 收手，免得回末还要清）
   const room = (typeof o.room === 'number') ? o.room : 3;
   if (room <= 0) return null;
   const maxLen = Math.min(o.maxLen || 3, room);
@@ -372,7 +399,15 @@ function decideTurn(view, seat) {
   const myArtifacts = view.myArtifacts || 0;
   const board = view.board || [];
 
-  // ---- 0. 本回合的行动已经用掉了 → 只能结束回合 ----
+  // ---- 0. 面前区超过回末上限 → 先清理，否则结束回合会被引擎拒绝 ----
+  // （v5.11：13 张是回末上限，回合内可以打过；AI 平时按剩余位置收手，这里兜底）
+  const fieldLimit = view.fieldLimit || 13;
+  if (myField.length > fieldLimit) {
+    const ids = worstFieldCards(view, myField, myField.length - fieldLimit);
+    if (ids.length) return { type: 'trimField', fieldIds: ids };
+  }
+
+  // ---- 0.5 本回合的行动已经用掉了 → 只能结束回合 ----
   if (view.turnDone) return { type: 'endTurn' };
   if (!view.canAct && !view.turnDone) return { type: 'endTurn' };
 
@@ -600,8 +635,43 @@ function decideMote(view, seat, mote) {
       return { type: 'playMote', moteId: mote.id, moteNo: no, targetSeat: t.seat };
     }
 
-    default:
-      return null; // 其余先不用，避免乱打浪费
+    // ---- 通用兜底：v5.12 把 36 张的收益拉平之后，其余牌「打出去就不亏」，
+    //      按「需要什么目标」自动挑最合适的，合法性交给引擎校验。
+    default: {
+      const ONE_TARGET = [3, 6, 10, 11, 12, 13, 15, 18, 19, 22, 24, 26, 27, 28, 30, 31];
+      const TWO_TARGET = [20, 33];
+      const pickBy = (key) => others.slice().sort((a, b) => (b[key] || 0) - (a[key] || 0))[0];
+
+      if (TWO_TARGET.indexOf(no) >= 0) {
+        if (others.length < 2) return null;
+        return { type: 'playMote', moteId: mote.id, moteNo: no, targetSeats: byScore.slice(0, 2).map((p) => p.seat) };
+      }
+      if (ONE_TARGET.indexOf(no) >= 0) {
+        // 要「其面前区有牌」的，挑面前区最厚的；要「其有手牌」的，挑手牌最多的；其余打领先者
+        let t = strongest;
+        if ([2, 10, 11, 18, 24].indexOf(no) >= 0) t = pickBy('fieldCount') || strongest;
+        else if ([3, 12, 13, 26, 31].indexOf(no) >= 0) t = pickBy('handCount') || strongest;
+        else if (no === 19) t = pickBy('grain') || strongest;
+        if (!t) return null;
+        return { type: 'playMote', moteId: mote.id, moteNo: no, targetSeat: t.seat };
+      }
+      if (no === 9 || no === 32) {
+        if (!board.length) return null;
+        // 9 给最值钱的城加分；32 封锁别人最想抢的城
+        const best = board.slice().sort((a, b) => (b.value || 0) - (a.value || 0))[0];
+        return { type: 'playMote', moteId: mote.id, moteNo: no, zhouId: best.id };
+      }
+      if (no === 36) {
+        const hand = view.myHand || [];
+        if (!hand.length) return null;
+        return {
+          type: 'playMote', moteId: mote.id, moteNo: no,
+          cardIds: hand.slice(0, 2).map((c) => c.id),
+        };
+      }
+      // 不需要目标（含 8/25 由引擎自选牌）：直接打
+      return { type: 'playMote', moteId: mote.id, moteNo: no };
+    }
   }
 }
 

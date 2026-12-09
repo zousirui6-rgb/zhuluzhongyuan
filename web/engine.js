@@ -96,48 +96,54 @@ const ZHOUS = [
   { id: 'z36', name: '天水', value: 4, text: '群势力 ×3 ＋ 武 ×3 ＋ 谋 ×2 ＋ 文 ×1', need: [{ kind: 'faction', faction: 'qun', count: 3 }, { kind: 'any', type: 'wu', count: 3 }, { kind: 'any', type: 'mou', count: 2 }, { kind: 'any', type: 'wen', count: 1 }] },
 ];
 
-// 计谋 36 张（v5.1 平衡版）
+// 计谋 36 张（v5.12 收益均衡版）
+// ------------------------------------------------------------
+// 每张牌的期望收益都收进同一条带子（实测见 _build/mote-variance.js）：
+//   ① 无条件保底：需要目标的牌也附带粮草/摸牌，空局面下不是废牌；
+//   ② 上限收敛：偷牌、抢粮这类「双倍效果」（我 +1、他 −1）不再叠三份；
+//   ③ 不出现负收益：反客为主原本在对手更穷时是负的，改成单向夺取。
+// 改这里的文案，必须同步改 doPlayMote 的 case 与 tests 的逐张验收。
 const MOTES = [
-  { no: 1, name: '瞒天过海', text: '摸 3 张武将牌，然后弃 1 张。' },
-  { no: 2, name: '围魏救赵', text: '指定一名对手，将其面前区 1 张牌移到你的面前区。' },
-  { no: 3, name: '借刀杀人', text: '令一名对手弃 2 张手牌；你摸 1 张武将牌。' },
-  { no: 4, name: '以逸待劳', text: '本回合结束时手牌补到 4 张，并获得 1 粮草。' },
-  { no: 5, name: '趁火打劫', text: '从至多 3 名对手处各抢 1 粮草。' },
-  { no: 6, name: '声东击西', text: '指定一名对手，其下回合不能使用计谋卡。' },
+  { no: 1, name: '瞒天过海', text: '摸 2 张武将牌，然后弃 1 张，并获得 1 粮草。' },
+  { no: 2, name: '围魏救赵', text: '将其面前区 1 张牌移到你的面前区，然后你失去 1 粮草。' },
+  { no: 3, name: '借刀杀人', text: '令一名对手弃 1 张手牌；你摸 1 张武将牌。' },
+  { no: 4, name: '以逸待劳', text: '获得 1 粮草并摸 1 张武将牌；本回合结束时手牌补到 4 张。' },
+  { no: 5, name: '趁火打劫', text: '从粮最多的对手处抢 1 粮，并摸 1 张武将牌。' },
+  { no: 6, name: '声东击西', text: '指定一名对手，其下回合不能使用计谋卡；你获得 1 粮草。' },
   { no: 7, name: '无中生有', text: '获得 1 粮草，并摸 1 张武将牌。' },
-  { no: 8, name: '暗度陈仓', text: '将你面前区 1 张牌收回手牌，并获得 2 粮草。' },
-  { no: 9, name: '隔岸观火', text: '指定中央 1 座州郡，其分值 +1；若你占领它，额外获得 1 粮草。' },
+  { no: 8, name: '暗度陈仓', text: '面前区 1 张收回手牌，并获得 3 粮草；面前区空则只给 3 粮。' },
+  { no: 9, name: '隔岸观火', text: '指定中央 1 座州郡，其分值 +1。' },
   { no: 10, name: '笑里藏刀', text: '指定一名对手，弃置其面前区 2 张牌。' },
-  { no: 11, name: '李代桃僵', text: '用你手牌 1 张换走一名对手面前区 1 张牌；若换得武将，你获得 1 粮草。' },
-  { no: 12, name: '顺手牵羊', text: '随机抽一名对手 2 张手牌。' },
-  { no: 13, name: '打草惊蛇', text: '指定一名对手，其公开手牌直到你的下个回合开始，你获得 1 粮草。' },
-  { no: 14, name: '借尸还魂', text: '从弃牌堆取回 1 张牌加入手牌，并获得 1 粮草。' },
+  { no: 11, name: '李代桃僵', text: '用你手牌 1 张换走一名对手面前区 1 张牌，并获得 2 粮草。' },
+  { no: 12, name: '顺手牵羊', text: '随机抽一名对手 1 张手牌。' },
+  { no: 13, name: '打草惊蛇', text: '指定一名对手，公开其手牌到你下回合；你获得 2 粮草。' },
+  { no: 14, name: '借尸还魂', text: '弃牌堆取回 1 张牌，并获得 1 粮草；弃牌堆空时改为摸 1 张。' },
   { no: 15, name: '调虎离山', text: '指定一名对手，其下回合不能起事。' },
   { no: 16, name: '欲擒故纵', text: '弃 1 张手牌，本回合额外执行 1 个行动。' },
   { no: 17, name: '抛砖引玉', text: '弃 2 张手牌，抽 2 张计谋卡。' },
   { no: 18, name: '擒贼擒王', text: '指定一名对手，弃其面前区 2 张牌。' },
   { no: 19, name: '釜底抽薪', text: '指定一名对手，其失去 3 粮草（不足则全失）。' },
-  { no: 20, name: '浑水摸鱼', text: '指定两名对手，他们各随机弃 1 张手牌；你摸 1 张武将牌。' },
+  { no: 20, name: '浑水摸鱼', text: '指定两名对手，他们各随机弃 1 张手牌。' },
   { no: 21, name: '金蝉脱壳', text: '弃 1 张手牌，抽 1 张计谋卡并获得 1 粮草。' },
-  { no: 22, name: '关门捉贼', text: '指定一名对手，其下回合不能执行「出牌连锁」，你获得 1 粮草。' },
-  { no: 23, name: '远交近攻', text: '从你上家与下家处各随机抽 1 张手牌。' },
+  { no: 22, name: '关门捉贼', text: '指定一名对手，其下回合不能出牌连锁；你获得 1 粮草。' },
+  { no: 23, name: '远交近攻', text: '从你上家与下家处各随机抽 1 张手牌，然后你弃 2 张手牌。' },
   { no: 24, name: '假道伐虢', text: '指定一名对手，其弃 1 张面前区牌；你获得 1 粮草。' },
-  { no: 25, name: '偷梁换柱', text: '将你面前区 1 张牌与手牌 1 张互换（不弃置），并抽 1 张计谋卡。' },
-  { no: 26, name: '指桑骂槐', text: '指定一名对手，其公开手牌，你指定其中 1 张，其必须弃置。' },
-  { no: 27, name: '假痴不癫', text: '指定一名对手，其下回合补牌只能补到 2 张，且失去 1 粮草。' },
-  { no: 28, name: '上屋抽梯', text: '指定一名对手，其面前区所有牌直到你的下个回合开始不能用于起事。' },
-  { no: 29, name: '树上开花', text: '本回合你起事所需条件 −1 张（最少 1 张）。' },
-  { no: 30, name: '反客为主', text: '与一名对手交换粮草，交换后各自最多保留 4 粮。' },
+  { no: 25, name: '偷梁换柱', text: '手牌 1 张与面前区 1 张互换，并抽 1 张计谋卡；凑不出则只抽计谋。' },
+  { no: 26, name: '指桑骂槐', text: '公开一名对手的手牌，令其弃置其中 1 张；你获得 1 粮草。' },
+  { no: 27, name: '假痴不癫', text: '指定一名对手，其下回合补牌只能补到 2 张，且失去 2 粮草。' },
+  { no: 28, name: '上屋抽梯', text: '指定一名对手，其面前区牌到你下回合前不能用于起事。' },
+  { no: 29, name: '树上开花', text: '本回合你起事所需条件 −1 张（最少 1 张），并获得 1 粮草。' },
+  { no: 30, name: '反客为主', text: '你获得 2 粮草，并令一名对手失去 1 粮草。' },
   { no: 31, name: '美人计', text: '指定一名对手，其弃 1 张手牌或面前区牌（由其选择），你获得 1 粮草。' },
-  { no: 32, name: '空城计', text: '指定中央 1 座州郡，直到你的下个回合开始其他玩家不能起事该城。' },
+  { no: 32, name: '空城计', text: '指定 1 座州郡，他人到你下回合前不能起事该城；你摸 1 张。' },
   { no: 33, name: '反间计', text: '指定两名对手，各随机弃 1 张手牌。' },
   { no: 34, name: '苦肉计', text: '弃 1 张手牌，获得 1 个神器标记 ＋ 1 粮草。' },
-  { no: 35, name: '连环计', text: '本回合你每全连锁 1 张额外抽 1 张计谋卡，最多抽 2 张。' },
-  { no: 36, name: '走为上计', text: '弃至多 2 张手牌，每弃 1 张得 2 粮草。' },
+  { no: 35, name: '连环计', text: '抽 1 张计谋卡；本回合每次全连锁额外抽 1 张，最多 2 张。' },
+  { no: 36, name: '走为上计', text: '弃至多 2 张手牌，每弃 1 张得 2 粮草，然后摸 1 张武将牌。' },
 ];
 
 const HAND_LIMIT = 3;
-const FIELD_LIMIT = 13;        // 面前区最多 13 张人物牌（满了必须先起事腾位置）
+const FIELD_LIMIT = 13;        // 面前区回末上限：回合内可超过 13 张，结束回合前必须弃回 13 张
 const CHAIN_STRONG_COST = 2;   // 强连锁粮草
 const UPRISING_LINK_COST = 2;  // 连锁起事粮草
 // 触发值（占几座州郡终局）只由开房时决定，不再跟人数挂钩。
@@ -215,7 +221,7 @@ function heroBlockReason(state, p, def) {
   }
   if (def.id === 'sunquan' && p.hand.length === 0) return '手里没有牌';
   if (def.id === 'zhangliao' && p.hand.length === 0) return '手里没有牌';
-  if (def.id === 'zhangliao' && p.field.length >= FIELD_LIMIT) return '面前区已满 ' + FIELD_LIMIT + ' 张';
+  // v5.11：面前区 13 张只是回末上限，回合内送牌进面前区仍然允许（越界在结束回合时清理）
   if (def.id === 'lusu' && (state.board.length === 0 || state.zhouDeck.length === 0)) return '没有可更换的州郡';
   if (def.id === 'liubei' && p.hand.length === 0) return '手里没有牌';
   return null;
@@ -250,11 +256,11 @@ const COLLECTIONS = [
     need: ['董卓', '马腾', '韩遂', '张绣', '胡车儿'],
   },
   {
-    id: 'mouzhu_wei', name: '曹魏谋主', short: '魏谋', faction: 'wei', type: 'mou',
+    id: 'mouzhu_wei', name: '曹魏谋士', short: '魏谋', faction: 'wei', type: 'mou',
     need: ['郭嘉', '贾诩', '荀攸', '司马懿', '刘晔'],
   },
   {
-    id: 'mouzhu_shu', name: '蜀汉谋主', short: '蜀谋', faction: 'shu', type: 'mou',
+    id: 'mouzhu_shu', name: '蜀汉谋士', short: '蜀谋', faction: 'shu', type: 'mou',
     need: ['诸葛亮', '庞统', '法正', '徐庶', '马谡'],
   },
   {
@@ -262,7 +268,7 @@ const COLLECTIONS = [
     need: ['田丰', '沮授', '王允', '孔融', '陈登'],
   },
   {
-    id: 'wen_wu', name: '江东文治', short: '吴文', faction: 'wu', type: 'wen',
+    id: 'wen_wu', name: '江东文臣', short: '吴文', faction: 'wu', type: 'wen',
     need: ['张昭', '张纮', '诸葛瑾', '顾雍', '阚泽'],
   },
 ];
@@ -966,6 +972,9 @@ function action(ctx) {
   }
 
   if (state.turnSeat !== seat) return { error: '还没轮到你' };
+  // v5.11：整理面前区（只弃不换粮）不占行动，且行动用完后仍可用——
+  // 打完最后一手牌就超限时 turnDone 已经是 true，没有这个出口会把人锁死
+  if (act.type === 'trimField') return afterField(doTrimField(state, seat, act));
   // 本回合行动已用完后，仍允许：结束回合、连锁起事（花 2 粮）
   const isLinkUprising = act.type === 'startUprising' && act.linkUprising === true;
   if (p.turnDone && act.type !== 'endTurn' && !isLinkUprising) return { error: '本回合行动已用完，请结束回合' };
@@ -1280,13 +1289,9 @@ function doPlayChain(state, seat, act) {
     }
   }
 
-  // v5.8：面前区上限 13 张，打完之后不能越界（想继续攒兵，先起事腾位置）
-  if (p.field.length + willPlay.length > FIELD_LIMIT) {
-    return {
-      error: '面前区最多 ' + FIELD_LIMIT + ' 张，现有 ' + p.field.length + ' 张，' +
-        '本次再打 ' + willPlay.length + ' 张会超出。请先起事腾出位置。',
-    };
-  }
+  // v5.11：13 张不再是「打出上限」，而是「回末上限」——
+  // 回合内可以打过 13 张（便于一口气凑齐再起事），代价是结束回合前必须弃回 13 张。
+  // 这里不再拦截；越界由 doEndTurn 把关，出口是 trimField（只弃不换粮、不占行动）。
 
   if (p.grain < grainCost) return { error: '粮草不足，需要 ' + grainCost + ' 粮草强连锁' };
 
@@ -1476,9 +1481,8 @@ function doUprising(state, seat, act) {
   p.artifacts -= artifactsUsed;
   p.grain -= cost;
 
-  // 隔岸观火：施放者自己占下这座城，额外 +1 粮
+  // v5.12：隔岸观火不再「占下额外 +1 粮」，只把分值 +1 记在归属人身上（纯归属，无资源效果）
   let bonusGrain = 0;
-  if (z.bonusGrainSeat === seat) { bonusGrain = 1; p.grain += 1; z.bonusGrainSeat = null; }
 
   p.zhous.push(z.id);
   // 同时保存完整快照：州郡被占领后会从中央移除，计分时不能再回头查 board
@@ -1582,8 +1586,52 @@ function pickConsumed(field, need, relax) {
 }
 
 // ---------- 结束回合 ----------
+// ---------- 整理面前区（回末超限时只弃不换粮） ----------
+
+/**
+ * v5.11：13 张是回末上限而不是打出上限。
+ * 回合内打过 13 张后，玩家必须自己选「保哪 13 张」，
+ * 所以给一个不占行动、不给粮草的弃置出口：
+ *  - 只在面前区超限时可用（否则等于白送弃牌）；
+ *  - 最多弃到刚好 13 张（想多弃请用「弃牌换粮」换粮）；
+ *  - 行动已用完（turnDone）也能用，否则「打完最后一手超限」会死锁。
+ */
+function doTrimField(state, seat, act) {
+  const p = state.players[seat];
+  const over = p.field.length - FIELD_LIMIT;
+  if (over <= 0) return { error: '面前区没有超过 ' + FIELD_LIMIT + ' 张，不需要整理' };
+  const ids = Array.isArray(act.fieldIds) ? act.fieldIds : [];
+  if (ids.length === 0) return { error: '请选择要弃置的面前区牌' };
+  if (new Set(ids).size !== ids.length) return { error: '同一张牌不能重复选择' };
+  if (ids.length > over) {
+    return { error: '面前区只超出 ' + over + ' 张，最多弃 ' + over + ' 张' };
+  }
+  const picked = [];
+  for (const id of ids) {
+    const idx = p.field.findIndex((c) => c.id === id);
+    if (idx < 0) return { error: '面前区没有这张牌：' + id };
+    picked.push(p.field[idx]);
+  }
+  picked.forEach((c) => {
+    const i = p.field.indexOf(c);
+    if (i >= 0) p.field.splice(i, 1);
+    state.discard.push(c);
+  });
+  pushLog(state, p.name + ' 整理面前区，弃置 ' + picked.map((c) => c.name).join('、')
+    + '（' + picked.length + ' 张），剩下 ' + p.field.length + ' 张。');
+  return { state: state };
+}
+
 function doEndTurn(state, seat) {
   const p = state.players[seat];
+  // v5.11：回末校验——面前区只能留 13 张
+  const over = p.field.length - FIELD_LIMIT;
+  if (over > 0) {
+    return {
+      error: '面前区现在 ' + p.field.length + ' 张，超过回末上限 ' + FIELD_LIMIT + ' 张，'
+        + '请先弃置 ' + over + ' 张（「整理面前区」只弃不换粮），或者起事把牌用掉，再结束回合。',
+    };
+  }
   // 补/弃手牌到上限
   const cap = p.handCap || HAND_LIMIT;
   // 手牌补到上限（牌堆空了会自动把弃牌堆的武将牌洗回）
@@ -1712,51 +1760,62 @@ function doPlayMote(state, seat, act) {
   let msg = p.name + ' 使用计谋【' + mote.name + '】';
 
   switch (no) {
-    case 1: { // 瞒天过海：摸3弃1（简化：摸3，弃最后1张）
-      const drawn = drawWu(state, 3);
+    case 1: { // 瞒天过海：摸2，弃1，得1粮（净 +1 手牌）
+      const drawn = drawWu(state, 2);
       drawn.forEach((c) => p.hand.push(c));
       if (drawn.length > 0) { const c = p.hand.pop(); state.discard.push(c); }
-      msg += '，摸 3 张弃 1 张';
+      p.grain += 1;
+      msg += '，摸 2 张弃 1 张，获得 1 粮草';
       break;
     }
-    case 2: { // 围魏救赵：对手面前区1张移到我面前区
+    case 2: { // 围魏救赵：对手面前区1张移到我面前区（要花 1 粮）
       const e = needTarget(); if (e) return { error: e };
       const q = state.players[t];
       if (q.field.length === 0) return { error: '该对手面前区没有牌' };
-      if (p.field.length >= FIELD_LIMIT) return { error: '你的面前区已满 ' + FIELD_LIMIT + ' 张' };
       const c = q.field.pop(); p.field.push(c);
-      msg += '，夺取 ' + q.name + ' 面前区 1 张牌';
+      p.grain = Math.max(0, p.grain - 1);
+      msg += '，夺取 ' + q.name + ' 面前区 1 张牌，消耗 1 粮草';
       break;
     }
-    case 3: { // 借刀杀人：对手弃2手牌，我摸1
+    case 3: { // 借刀杀人：对手弃1手牌，我摸1
       const e = needTarget(); if (e) return { error: e };
       const q = state.players[t];
       let n = 0;
-      while (n < 2 && q.hand.length > 0) { state.discard.push(q.hand.pop()); n += 1; }
+      while (n < 1 && q.hand.length > 0) { state.discard.push(q.hand.pop()); n += 1; }
       drawWu(state, 1).forEach((c) => p.hand.push(c));
       msg += '，令 ' + q.name + ' 弃 ' + n + ' 张牌，自己摸 1 张';
       break;
     }
-    case 4: { // 以逸待劳：回合末补到4 + 1粮
+    case 4: { // 以逸待劳：1粮 + 摸1 + 回合末补到4
       p.grain += 1;
+      drawWu(state, 1).forEach((c) => p.hand.push(c));
       p.handCap = 4;
-      msg += '，获得 1 粮草，本回合末补到 4 张';
+      msg += '，获得 1 粮草并摸 1 张，本回合末补到 4 张';
       break;
     }
-    case 5: { // 趁火打劫：至多3名对手各抢1粮
-      let n = 0;
+    case 5: { // 趁火打劫：从粮最多的对手处抢 1 粮（v5.13：由 2 家收敛到 1 家）
+      let pick = -1;
       for (const s of others) {
-        if (n >= 3) break;
         const q = state.players[s];
-        if (q.grain > 0) { q.grain -= 1; p.grain += 1; n += 1; }
+        if (q.grain <= 0) continue;
+        if (pick < 0 || q.grain > state.players[pick].grain) pick = s;
       }
-      msg += '，从 ' + n + ' 名对手处各抢 1 粮';
+      if (pick >= 0) {
+        state.players[pick].grain -= 1;
+        p.grain += 1;
+        msg += '，从 ' + state.players[pick].name + ' 处抢 1 粮';
+      } else {
+        msg += '，各家都没有粮草';
+      }
+      drawWu(state, 1).forEach((c) => p.hand.push(c));
+      msg += '，摸 1 张武将牌';
       break;
     }
-    case 6: { // 声东击西：对手下回合不能用计谋
+    case 6: { // 声东击西：对手下回合不能用计谋 + 我1粮
       const e = needTarget(); if (e) return { error: e };
       addPendingDebuff(state.players[t], "skipMote");
-      msg += '，令 ' + state.players[t].name + ' 下回合不能用计谋';
+      p.grain += 1;
+      msg += '，令 ' + state.players[t].name + ' 下回合不能用计谋，自己得 1 粮';
       break;
     }
     case 7: { // 无中生有：1粮 + 摸1
@@ -1765,21 +1824,25 @@ function doPlayMote(state, seat, act) {
       msg += '，获得 1 粮草并摸 1 张牌';
       break;
     }
-    case 8: { // 暗度陈仓：面前区1张回手 + 2粮（可指定是哪张）
-      if (p.field.length === 0) return { error: '你的面前区没有牌' };
+    case 8: { // 暗度陈仓：面前区1张回手 + 3粮（面前区空时保底 3 粮）
+      if (p.field.length === 0) {
+        p.grain += 3;
+        msg += '，面前区没有牌，直接获得 3 粮草';
+        break;
+      }
       const fi = typeof act.fieldId === 'string' ? p.field.findIndex((c) => c.id === act.fieldId) : -1;
       const back = p.field.splice(fi >= 0 ? fi : p.field.length - 1, 1)[0];
       p.hand.push(back);
-      p.grain += 2;
-      msg += '，收回「' + back.name + '」并获得 2 粮草';
+      p.grain += 3;
+      msg += '，收回「' + back.name + '」并获得 3 粮草';
       break;
     }
-    case 9: { // 隔岸观火：指定州郡分值+1；自己占下时额外 +1 粮
+    case 9: { // 隔岸观火：指定州郡分值+1
       const z = state.board.find((b) => b.id === act.zhouId);
       if (!z) return { error: '请选择中央一座州郡' };
       z.valueBonus = (z.valueBonus || 0) + 1;
-      z.bonusGrainSeat = seat;
-      msg += '，令【' + z.name + '】分值 +1（你占下它时额外 +1 粮）';
+      z.valueBonusSeat = seat;   // 归属：谁把这座城的分值推高的（仅用于展示/统计）
+      msg += '，令【' + z.name + '】分值 +1';
       break;
     }
     case 10: { // 笑里藏刀：对手面前区弃2
@@ -1790,58 +1853,59 @@ function doPlayMote(state, seat, act) {
       msg += '，弃置 ' + q.name + ' 面前区 ' + n + ' 张牌';
       break;
     }
-    case 11: { // 李代桃僵：手牌1换对手面前区1
+    case 11: { // 李代桃僵：手牌1换对手面前区1，固定 2 粮
       const e = needTarget(); if (e) return { error: e };
       const q = state.players[t];
       if (q.field.length === 0) return { error: '该对手面前区没有牌' };
       if (p.hand.length === 0) return { error: '你没有手牌可交换' };
-      if (p.field.length >= FIELD_LIMIT) return { error: '你的面前区已满 ' + FIELD_LIMIT + ' 张' };
       const mine = p.hand.pop();
       const theirs = q.field.pop();
       q.field.push(mine);
       p.field.push(theirs);
-      if (theirs.type === 'wu') p.grain += 1;
-      msg += '，用 1 张手牌换走 ' + q.name + ' 面前区 1 张牌';
+      p.grain += 2;
+      msg += '，用 1 张手牌换走 ' + q.name + ' 面前区 1 张牌，并获得 2 粮草';
       break;
     }
-    case 12: { // 顺手牵羊：随机抽对手2手牌
+    case 12: { // 顺手牵羊：随机抽对手1手牌
       const e = needTarget(); if (e) return { error: e };
       const q = state.players[t];
       let n = 0;
-      while (n < 2 && q.hand.length > 0) {
+      while (n < 1 && q.hand.length > 0) {
         const idx = Math.floor(Math.random() * q.hand.length);
         p.hand.push(q.hand.splice(idx, 1)[0]); n += 1;
       }
       msg += '，从 ' + q.name + ' 手中抽走 ' + n + ' 张';
       break;
     }
-    case 13: { // 打草惊蛇：公开手牌（直到你的下回合开始） + 我1粮
+    case 13: { // 打草惊蛇：公开手牌（直到你的下回合开始）+ 我2粮
       const e = needTarget(); if (e) return { error: e };
       const q = state.players[t];
       q.revealed = true;
       q.revealedUntilSeat = seat;
-      p.grain += 1;
-      msg += '，公开 ' + q.name + ' 手牌并获得 1 粮草';
+      p.grain += 2;
+      msg += '，公开 ' + q.name + ' 手牌并获得 2 粮草';
       break;
     }
-    case 14: { // 借尸还魂：弃牌堆取回1 + 1粮
-      if (state.discard.length === 0) return { error: '弃牌堆没有牌' };
-      // 从弃牌堆顶部往下找一张能回收的牌（武将牌 or 计谋牌），避免 pop 出来却无处安放
+    case 14: { // 借尸还魂：弃牌堆取回1 + 1粮（弃牌堆空则改摸1，不留空打）
       let pickIdx = -1;
       for (let i = state.discard.length - 1; i >= 0; i -= 1) {
         const c = state.discard[i];
         if (!c) continue;
         if (c.type || c.no) { pickIdx = i; break; }
       }
-      if (pickIdx < 0) return { error: '弃牌堆没有可回收的牌' };
-      const c = state.discard.splice(pickIdx, 1)[0];
-      if (c.type) {
-        p.hand.push(c);          // 武将/文臣/谋士 → 手牌
+      if (pickIdx >= 0) {
+        const c = state.discard.splice(pickIdx, 1)[0];
+        if (c.type) {
+          p.hand.push(c);          // 武将/文臣/谋士 → 手牌
+        } else {
+          p.moCards.push(c);       // 计谋牌 → 计谋手牌（牌张守恒）
+        }
+        msg += '，从弃牌堆取回 1 张「' + c.name + '」并获得 1 粮草';
       } else {
-        p.moCards.push(c);       // 计谋牌 → 计谋手牌（牌张守恒）
+        drawWu(state, 1).forEach((c) => p.hand.push(c));
+        msg += '，弃牌堆没有可取的牌，改为摸 1 张';
       }
       p.grain += 1;
-      msg += '，从弃牌堆取回 1 张「' + c.name + '」并获得 1 粮草';
       break;
     }
     case 15: { // 调虎离山：对手下回合不能起事
@@ -1883,7 +1947,7 @@ function doPlayMote(state, seat, act) {
       msg += '，令 ' + q.name + ' 失去 ' + lost + ' 粮草';
       break;
     }
-    case 20: { // 浑水摸鱼：指定两名对手各随机弃1，我摸1
+    case 20: { // 浑水摸鱼：指定两名对手各随机弃1
       if (!Array.isArray(act.targetSeats) || act.targetSeats.length !== 2) return { error: '请选择两名对手' };
       let n = 0;
       for (const s of act.targetSeats) {
@@ -1891,8 +1955,7 @@ function doPlayMote(state, seat, act) {
         const q = state.players[s];
         if (q.hand.length > 0) { const idx = Math.floor(Math.random() * q.hand.length); state.discard.push(q.hand.splice(idx, 1)[0]); n += 1; }
       }
-      drawWu(state, 1).forEach((c) => p.hand.push(c));
-      msg += '，令两名对手各弃 1 张，自己摸 1 张';
+      msg += '，令两名对手各弃 1 张';
       break;
     }
     case 21: { // 金蝉脱壳：弃1抽1计谋 + 1粮
@@ -1910,7 +1973,7 @@ function doPlayMote(state, seat, act) {
       msg += '，令 ' + state.players[t].name + ' 下回合不能出牌连锁，自己得 1 粮';
       break;
     }
-    case 23: { // 远交近攻：上家下家各抽1
+    case 23: { // 远交近攻：上家下家各抽1，然后自己弃2
       const idx = state.order.indexOf(seat);
       const prevS = state.order[(idx - 1 + state.order.length) % state.order.length];
       const nextS = state.order[(idx + 1) % state.order.length];
@@ -1920,7 +1983,9 @@ function doPlayMote(state, seat, act) {
         const q = state.players[s];
         if (q && q.hand.length > 0) { const i2 = Math.floor(Math.random() * q.hand.length); p.hand.push(q.hand.splice(i2, 1)[0]); n += 1; }
       });
-      msg += '，从上下家各抽 1 张（实得 ' + n + '）';
+      let dropped = 0;
+      while (dropped < 2 && p.hand.length > 0) { state.discard.push(p.hand.pop()); dropped += 1; }
+      msg += '，从上下家各抽 1 张（实得 ' + n + '），再弃 ' + dropped + ' 张';
       break;
     }
     case 24: { // 假道伐虢：对手弃1面前区，我1粮
@@ -1932,8 +1997,13 @@ function doPlayMote(state, seat, act) {
       msg += '，弃 ' + q.name + ' 面前区 1 张，自己得 1 粮';
       break;
     }
-    case 25: { // 偷梁换柱：面前区1张与手牌1张互换 + 抽1计谋（可分别指定）
-      if (p.field.length === 0 || p.hand.length === 0) return { error: '需要面前区和手牌各至少 1 张' };
+    case 25: { // 偷梁换柱：面前区1张与手牌1张互换 + 抽1计谋（凑不出时保底抽 1 张）
+      if (p.field.length === 0 || p.hand.length === 0) {
+        const got = drawMo(state, 1);
+        got.forEach((m) => p.moCards.push(m));
+        msg += '，凑不出可互换的两张牌，改为抽 ' + got.length + ' 张计谋';
+        break;
+      }
       const fi = typeof act.fieldId === 'string' ? p.field.findIndex((c) => c.id === act.fieldId) : -1;
       const hi = typeof act.cardId === 'string' ? p.hand.findIndex((c) => c.id === act.cardId) : -1;
       const f = p.field.splice(fi >= 0 ? fi : p.field.length - 1, 1)[0];
@@ -1944,7 +2014,7 @@ function doPlayMote(state, seat, act) {
       msg += '，「' + f.name + '」与「' + h.name + '」互换并抽 ' + gotMo.length + ' 张计谋';
       break;
     }
-    case 26: { // 指桑骂槐：公开对手手牌，指定 1 张弃置（手牌已公开时可精确指定）
+    case 26: { // 指桑骂槐：公开对手手牌，指定 1 张弃置 + 我1粮
       const e = needTarget(); if (e) return { error: e };
       const q = state.players[t];
       if (q.hand.length === 0) return { error: '该对手没有手牌' };
@@ -1953,15 +2023,16 @@ function doPlayMote(state, seat, act) {
       const idx = (typeof act.pickIndex === 'number' && act.pickIndex >= 0 && act.pickIndex < q.hand.length)
         ? act.pickIndex : Math.floor(Math.random() * q.hand.length);
       state.discard.push(q.hand.splice(idx, 1)[0]);
-      msg += '，公开并令 ' + q.name + ' 弃 1 张手牌';
+      p.grain += 1;
+      msg += '，公开并令 ' + q.name + ' 弃 1 张手牌，自己得 1 粮';
       break;
     }
-    case 27: { // 假痴不癫：下回合补牌只到2 + 失1粮
+    case 27: { // 假痴不癫：下回合补牌只到2 + 失2粮
       const e = needTarget(); if (e) return { error: e };
       const q = state.players[t];
       addPendingDebuff(q, "handCap2");
-      q.grain = Math.max(0, q.grain - 1);
-      msg += '，令 ' + q.name + ' 下回合补牌只到 2 张并失 1 粮';
+      q.grain = Math.max(0, q.grain - 2);
+      msg += '，令 ' + q.name + ' 下回合补牌只到 2 张并失 2 粮';
       break;
     }
     case 28: { // 上屋抽梯：对手面前区本回合不能起事
@@ -1970,18 +2041,18 @@ function doPlayMote(state, seat, act) {
       msg += '，令 ' + state.players[t].name + ' 面前区本回合不能用于起事';
       break;
     }
-    case 29: { // 树上开花：本回合起事条件-1
+    case 29: { // 树上开花：本回合起事条件-1 + 1粮
       p.relaxNext = (p.relaxNext || 0) + 1;
-      msg += '，本回合起事条件 −1 张';
+      p.grain += 1;
+      msg += '，本回合起事条件 −1 张，获得 1 粮草';
       break;
     }
-    case 30: { // 反客为主：交换粮草，各留4
+    case 30: { // 反客为主：单向夺取（旧版交换粮草，对手更穷时反成负收益）
       const e = needTarget(); if (e) return { error: e };
       const q = state.players[t];
-      const a = p.grain; const b = q.grain;
-      p.grain = Math.min(4, b);
-      q.grain = Math.min(4, a);
-      msg += '，与 ' + q.name + ' 交换粮草（各留至多 4）';
+      p.grain += 2;
+      q.grain = Math.max(0, q.grain - 1);
+      msg += '，自己获得 2 粮草，令 ' + q.name + ' 失去 1 粮草';
       break;
     }
     case 31: { // 美人计：对手弃1手牌或面前区（其选），我1粮
@@ -2001,11 +2072,12 @@ function doPlayMote(state, seat, act) {
       msg += '，令 ' + q.name + ' 弃 1 张牌，自己得 1 粮';
       break;
     }
-    case 32: { // 空城计：指定州郡，直到你的下个回合开始其他玩家不能起事该城
+    case 32: { // 空城计：指定州郡，直到你的下个回合开始其他玩家不能起事该城 + 摸1
       const z = state.board.find((b) => b.id === act.zhouId);
       if (!z) return { error: '请选择中央一座州郡' };
       z.blockSeat = seat;
-      msg += '，令【' + z.name + '】在你下回合开始前不能被其他人起事';
+      drawWu(state, 1).forEach((c) => p.hand.push(c));
+      msg += '，令【' + z.name + '】在你下回合开始前不能被其他人起事，并摸 1 张';
       break;
     }
     case 33: { // 反间计：指定两名对手各随机弃1
@@ -2027,13 +2099,14 @@ function doPlayMote(state, seat, act) {
       msg += '，弃 1 张牌，得 1 神器 ＋ 1 粮草';
       break;
     }
-    case 35: { // 连环计：每自然连锁额外抽1计谋，最多2
+    case 35: { // 连环计：先抽1计谋保底，再挂「每全连锁额外抽1」
+      drawMo(state, 1).forEach((m) => p.moCards.push(m));
       p.chainBonusPerLink = 1;
       p.chainBonusMax = 2;
-      msg += '，本回合连锁额外抽计谋（最多 2 张）';
+      msg += '，抽 1 张计谋卡，本回合连锁额外抽计谋（最多 2 张）';
       break;
     }
-    case 36: { // 走为上计：弃至多2张，每张2粮
+    case 36: { // 走为上计：弃至多2张，每张2粮，然后摸1
       const ids = Array.isArray(act.cardIds) ? act.cardIds.slice(0, 2) : [];
       if (ids.length === 0) return { error: '请选择要弃置的牌（至多 2 张）' };
       let n = 0;
@@ -2044,7 +2117,8 @@ function doPlayMote(state, seat, act) {
         n += 1;
       }
       p.grain += n * 2;
-      msg += '，弃 ' + n + ' 张得 ' + (n * 2) + ' 粮草';
+      drawWu(state, 1).forEach((c) => p.hand.push(c));
+      msg += '，弃 ' + n + ' 张得 ' + (n * 2) + ' 粮草，并摸 1 张';
       break;
     }
     default:
@@ -2083,7 +2157,11 @@ function view(ctx) {
     field: p.field.map((c) => ({ name: c.name, type: c.type, faction: c.faction })),
     fieldCount: p.field.length,
     fieldLimit: FIELD_LIMIT,
+    // fieldFull：回合内已经打满 13 张（还能继续打，只是回末要清理）
+    // fieldOver / fieldExcess：已经超限，结束回合前必须弃掉 fieldExcess 张
     fieldFull: p.field.length >= FIELD_LIMIT,
+    fieldOver: p.field.length > FIELD_LIMIT,
+    fieldExcess: Math.max(0, p.field.length - FIELD_LIMIT),
     grain: p.grain,
     artifacts: p.artifacts,
     moCount: p.moCards.length,
@@ -2156,7 +2234,7 @@ function view(ctx) {
       // 空城计：只有施放者自己能打这座城
       blocked: z.blockSeat !== undefined && z.blockSeat !== null && z.blockSeat !== mySeat,
       blockedSeat: (z.blockSeat === undefined ? null : z.blockSeat),
-      bonusGrainMine: z.bonusGrainSeat === mySeat,
+      valueBonusMine: z.valueBonusSeat === mySeat,
       owner: z.owner,
       // need 是公开信息（卡面就印着），前端/AI 都需要它来判断阵容
       need: Array.isArray(z.need) ? z.need.map((a) => Object.assign({}, a)) : [],
@@ -2236,7 +2314,7 @@ const meta = {
     '连锁可同势力或同类型，但整条链只能选一种维度（全同势力或全同类型）',
     '同势力同类型 = 全连锁：武+1粮，文/谋各+1计谋；半连锁无奖励',
     '3 张自然连锁 = 完美连锁，得 1 个神器',
-    '面前区最多 13 张人物牌，满了要先起事腾位置',
+    '面前区上限 13 张只算回末：回合内可以打过 13 张，结束回合前须弃回 13 张以内',
     '面前区同时凑齐一组名将（如五虎上将、五子良将）→ 得 1 个神器，每组每局一次',
     '起事可自选面前区哪些人物参战，缺 1 条件可弃 1 神器顶替',
     '出牌后花 2 粮可连锁起事（同回合）',

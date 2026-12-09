@@ -53,6 +53,7 @@ const S = {
     motePickIndex: null, // 指桑骂槐：指定弃对手第几张手牌
     fieldPicks: [], // 起事：自选参战的人物 id
     preview: null, // 起事预演结果（服务端算，前端只显示）
+    collectOpen: false, // 名将收集明细框是否展开（纯本地 UI 态）
   },
   renderedLogLen: 0,
   lastRev: -1,
@@ -766,7 +767,7 @@ function renderBoard(v) {
       tags.appendChild(el('span', 'zl-zhou-badge is-ok', '原 ' + z.baseValue + ' 分'));
     if (z.locked) tags.appendChild(el('span', 'zl-zhou-badge', '本回合封城'));
     if (z.blocked) tags.appendChild(el('span', 'zl-zhou-badge', '空城计封锁'));
-    if (z.bonusGrainMine) tags.appendChild(el('span', 'zl-zhou-badge is-ok', '你占+1粮'));
+    if (z.valueBonusMine) tags.appendChild(el('span', 'zl-zhou-badge is-ok', '你+1分'));
     if (take && take.missing > 0) tags.appendChild(el('span', 'zl-zhou-badge is-ok', '可顶神器'));
     if (take && !take.missing) tags.appendChild(el('span', 'zl-zhou-badge is-ok', '可起事'));
     if (tags.childNodes.length) node.appendChild(tags);
@@ -843,7 +844,7 @@ function openZhouPreview(z, opts) {
   const notes = [];
   if (z.locked) notes.push('本回合封城');
   if (z.blocked) notes.push('空城计封锁');
-  if (z.bonusGrainMine) notes.push('你占下 +1 粮');
+  if (z.valueBonusMine) notes.push('这张 +1 分是你用计谋推上去的');
   if (take && take.missing > 0) notes.push('面前区还缺 ' + take.missing + ' 张，可用神器顶');
   if (take && !take.missing) notes.push('面前的兵够了，可以起事');
   const need = totalOfNeed(z);
@@ -1118,6 +1119,7 @@ function renderMe(v) {
   const moteNo = currentMoteNo(v);
   const fieldPickable = S.ui.mode === 'uprising'
     || S.ui.mode === 'discard'
+    || S.ui.mode === 'trim'
     || (S.ui.mode === 'mote' && MOTE_NEED_FIELD.has(moteNo));
 
   // 面前区（起事要拿它凑条件）：按势力分段摆，段内 武 → 文 → 谋，
@@ -1158,10 +1160,19 @@ function renderMe(v) {
   if (!hand.length && v.phase === 'playing') handRow.appendChild(el('p', 'zl-empty', '手上没有武将牌了'));
 
   const fieldLimit = (g && g.fieldLimit) || 13;
+  const fieldOver = Math.max(0, myField.length - fieldLimit);
   $('fieldHint').textContent = myField.length
-    ? `${myField.length}/${fieldLimit} 张${myField.length >= fieldLimit ? '（已满）' : ''} · ${fieldSummary(myField)}`
+    ? `${myField.length}/${fieldLimit} 张`
+      + (fieldOver > 0 ? `（超出 ${fieldOver} 张，回末前须弃回 ${fieldLimit} 张）` : '')
+      + ` · ${fieldSummary(myField)}`
     : '';
-  $('fieldHint').title = myField.length ? '面前区已按 势力 → 类型 归类' : '';
+  $('fieldHint').title = myField.length
+    ? (fieldOver > 0
+      ? `面前区超过回末上限 ${fieldOver} 张：可以继续出牌/起事，但结束回合前必须弃回 ${fieldLimit} 张`
+      : '面前区已按 势力 → 类型 归类')
+    : '';
+  const fieldPanel = $('fieldHint').closest('.zl-field-wrap');
+  if (fieldPanel) fieldPanel.classList.toggle('is-over', fieldOver > 0);
   fieldRow.classList.toggle('is-many', myField.length >= 9);
   $('handHint').textContent = hand.length
     ? moteNeedsCards
@@ -1240,7 +1251,7 @@ function currentMoteNo(v) {
   return m ? Number(m.no) : 0;
 }
 
-/** 点面前区的牌：起事时选参战人物，弃牌换粮时选要弃的兵，部分计谋指定目标牌 */
+/** 点面前区的牌：起事时选参战人物，弃牌换粮时选要弃的兵，整理超限时选要弃的、部分计谋指定目标牌 */
 function onFieldCardClick(cardId) {
   if (S.ui.mode === 'uprising') {
     toggleIn(S.ui.fieldPicks, cardId);
@@ -1248,7 +1259,7 @@ function onFieldCardClick(cardId) {
     refreshUprisingPreview();
     return;
   }
-  if (S.ui.mode === 'discard') {
+  if (S.ui.mode === 'discard' || S.ui.mode === 'trim') {
     toggleIn(S.ui.fieldPicks, cardId);
     renderAll();
     return;
@@ -1316,9 +1327,40 @@ function onMoteClick(m) {
 
 // ------------------------------------------------------------------ 渲染：名将收集条
 
+const FACTION_LABEL = { wei: '魏', shu: '蜀', wu: '吴', qun: '群' };
+const TYPE_LABEL = { wu: '武', mou: '谋', wen: '文' };
+
+/** 一组名将的明细卡：套装全名 + 势力·类型 + 进度 + 5 个人名（已收录加粗） */
+function collectionCard(col) {
+  const card = el('div', 'zl-collect-card');
+  card.classList.toggle('is-done', !!col.done);
+  card.classList.toggle('is-part', !col.done && col.have > 0);
+
+  const head = el('div', 'zl-collect-card-head');
+  head.appendChild(el('b', 'zl-collect-card-name', col.name || col.short));
+  head.appendChild(el('em', 'zl-collect-card-tag',
+    (FACTION_LABEL[col.faction] || '群') + '·' + (TYPE_LABEL[col.type] || '武')));
+  head.appendChild(el('span', 'zl-collect-card-num',
+    col.done ? '已收 +1 神器' : (col.have + '/' + col.total)));
+  card.appendChild(head);
+
+  const got = new Set(col.got || []);
+  const names = el('div', 'zl-collect-names');
+  (col.need || []).forEach((name) => {
+    const isGot = got.has(name);
+    const person = el('span', 'zl-collect-person' + (isGot ? ' is-got' : ''), name);
+    if (isGot) person.title = '本局已收进名册';
+    names.appendChild(person);
+  });
+  card.appendChild(names);
+  return card;
+}
+
 /**
- * 8 组名将收集的进度条。
- * 不显示出来的话，玩家根本不知道「五虎上将」这种组合存在，规则等于白写。
+ * 8 组名将收集。
+ * 收起态只有一行进度签（不占地方，但「五虎上将」这种组合存在感必须在）；
+ * 点一下整行展开明细框：每组列出该组 5 人，本局已收录的加粗，
+ * 这样玩家才看得见「我还差谁」，而不是只有一个 3/5。
  * 进度按引擎给的口径（收集册：曾在面前区出现过就算收录）。
  */
 function renderCollections(v) {
@@ -1333,24 +1375,53 @@ function renderCollections(v) {
   }
   strip.hidden = false;
 
-  strip.appendChild(el('span', 'zl-collect-head', '名将收集'));
+  const open = !!S.ui.collectOpen;
+  strip.classList.toggle('is-open', open);
+
+  // ---------- 收起态：一行进度签，整行可点
+  const bar = el('button', 'zl-collect-bar');
+  bar.type = 'button';
+  bar.setAttribute('aria-expanded', open ? 'true' : 'false');
+  bar.title = open ? '收起名将收集' : '展开名将收集（看每组还差谁）';
+  bar.appendChild(el('span', 'zl-collect-head', '名将收集'));
+  bar.appendChild(el('span', 'zl-collect-caret'));
   cols.forEach((col) => {
     const chip = el('span', 'zl-collect-chip');
     chip.classList.toggle('is-done', !!col.done);
     chip.classList.toggle('is-part', !col.done && col.have > 0);
-    chip.appendChild(el('span', 'zl-collect-name', col.short || col.name));
-    const numText = col.done ? '已收' : (col.have + '/' + col.total);
-    chip.appendChild(el('b', 'zl-collect-num', numText));
-    if (col.done) chip.appendChild(el('span', 'zl-collect-gain', '+1 神器'));
-    const miss = (col.need || []).filter((n) => (col.got || []).indexOf(n) < 0);
-    chip.title = col.done
-      ? `${col.name}：${col.need.join('、')} —— 已收集，得 1 神器`
-      : `${col.name}：${col.need.join('、')}\n还缺：${miss.join('、') || '—'}\n（${col.faction === 'wei' ? '魏' : col.faction === 'shu' ? '蜀' : col.faction === 'wu' ? '吴' : '群'}·${col.type === 'wu' ? '武' : col.type === 'wen' ? '文' : '谋'}）凑齐得 1 神器`;
-    strip.appendChild(chip);
+    chip.appendChild(el('span', 'zl-collect-name', col.name || col.short));
+    chip.appendChild(el('b', 'zl-collect-num', col.done ? '已收' : (col.have + '/' + col.total)));
+    bar.appendChild(chip);
   });
   const doneCount = cols.filter((c) => c.done).length;
-  strip.appendChild(el('span', 'zl-collect-tip',
-    doneCount ? `已收 ${doneCount}/8 组` : '凑齐一组 +1 神器'));
+  bar.appendChild(el('span', 'zl-collect-tip',
+    doneCount ? `已收 ${doneCount}/${cols.length} 组` : '凑齐一组 +1 神器'));
+  bar.addEventListener('click', () => {
+    S.ui.collectOpen = !S.ui.collectOpen;
+    renderCollections(S.view);
+    fitCenter();
+    // 收集条在滚动区最底部：展开后先把自己滚进视野，否则明细框被挤到视口外
+    if (S.ui.collectOpen) {
+      requestAnimationFrame(() => {
+        const stripNow = $('collectStrip');
+        if (stripNow && stripNow.scrollIntoView) {
+          stripNow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      });
+    }
+  });
+  strip.appendChild(bar);
+
+  // ---------- 展开态：8 组明细
+  if (open) {
+    const panel = el('div', 'zl-collect-panel');
+    const grid = el('div', 'zl-collect-grid');
+    cols.forEach((col) => grid.appendChild(collectionCard(col)));
+    panel.appendChild(grid);
+    panel.appendChild(el('div', 'zl-collect-note',
+      '粗体 = 本局已收进名册（浅色 = 还差）；凑齐一组 5 人得 1 个神器，每组每局一次。'));
+    strip.appendChild(panel);
+  }
 }
 
 // ------------------------------------------------------------------ 渲染：操作区
@@ -1387,6 +1458,9 @@ function renderActions(v) {
   }
 
   const chainDone = !!(g && g.turnDone && g.pending && g.pending.kind === 'chainDone');
+  const fieldNow = (g && Array.isArray(g.myField) ? g.myField.length : 0);
+  const limitNow = (g && g.fieldLimit) || 13;
+  const overNow = Math.max(0, fieldNow - limitNow);
 
   // ---- 连锁起事：出完牌、行动已用完，仍可花 2 粮同回合占城
   // 注意：引擎的 canUprising 只在 canAct 为真时才算，连锁起事阶段它是空的，
@@ -1396,7 +1470,8 @@ function renderActions(v) {
       el(
         'div',
         'zl-actions-prompt',
-        `出牌已完成。可花 ${num(g.pending.cost)} 粮「连锁起事」当场占城，或直接结束回合。`
+        `出牌已完成。可花 ${num(g.pending.cost)} 粮「连锁起事」当场占城`
+          + (overNow > 0 ? `（面前区已超出 ${overNow} 张，起事正好清位置）` : '，或直接结束回合。')
       )
     );
     const upbox = el('div', 'zl-opts zl-opts-zhou');
@@ -1422,11 +1497,22 @@ function renderActions(v) {
     bar.appendChild(upbox);
     bar.appendChild(el('div', 'zl-action-hr'));
   } else if (g && g.turnDone) {
-    bar.appendChild(el('div', 'zl-actions-prompt', '本回合行动已用完，结束回合吧。'));
+    bar.appendChild(el(
+      'div',
+      'zl-actions-prompt' + (overNow > 0 ? ' is-warn' : ''),
+      overNow > 0
+        ? `本回合行动已用完，但面前区还超出 ${overNow} 张，先整理再结束回合。`
+        : '本回合行动已用完，结束回合吧。'
+    ));
     bar.appendChild(el('div', 'zl-action-hr'));
   }
 
   // 自己的选择态提示条
+  // 整理面板的一个后置保护：超限已经清完（或被起事用掉）就自动收起，别留个空面板
+  if (S.ui.mode === 'trim' && overNow === 0) {
+    S.ui.mode = null;
+    S.ui.fieldPicks = [];
+  }
   if (S.ui.mode === 'discard') {
     const n = S.ui.selectedCards.length + S.ui.fieldPicks.length;
     const info = el('div', 'zl-selection-bar');
@@ -1441,6 +1527,9 @@ function renderActions(v) {
   } else if (S.ui.mode === 'uprising') {
     bar.appendChild(buildUprisingControls(v));
     bar.appendChild(el('div', 'zl-action-hr'));
+  } else if (S.ui.mode === 'trim') {
+    bar.appendChild(buildTrimControls(v));
+    bar.appendChild(el('div', 'zl-action-hr'));
   } else if (S.ui.mode === 'mote') {
     bar.appendChild(buildMoteControls(v));
     bar.appendChild(el('div', 'zl-action-hr'));
@@ -1448,6 +1537,26 @@ function renderActions(v) {
 
   // 操作面板展开时，主按钮先收起：面板本身就有确认/取消，少一排按钮就多一分高度
   if (S.ui.mode) return;
+
+  // ---- 面前区超过回末 13 张：必须先清理才能结束回合 ----
+  if (overNow > 0) {
+    const warn = el('div', 'zl-actions-prompt is-warn');
+    warn.appendChild(el('span', '', `面前区 ${fieldNow}/${limitNow} 张，超出 ${overNow} 张 —— 结束回合前要弃回 ${limitNow} 张。`));
+    bar.appendChild(warn);
+    const fix = el('button', 'zl-btn zl-btn-primary', `整理面前区（弃 ${overNow} 张）`);
+    fix.type = 'button';
+    fix.addEventListener('click', () => {
+      S.ui.mode = 'trim';
+      S.ui.fieldPicks = [];
+      S.ui.selectedCards = [];
+      S.ui.chainCards = [];
+      renderAll();
+    });
+    const fixRow = el('div', 'zl-action-group');
+    fixRow.appendChild(fix);
+    bar.appendChild(fixRow);
+    bar.appendChild(el('div', 'zl-action-hr'));
+  }
 
   // ---- 三个主行动 + 结束回合
   const groups = el('div', 'zl-action-group');
@@ -1494,6 +1603,11 @@ function renderActions(v) {
 
   const bEnd = el('button', 'zl-btn zl-btn-teal', '结束回合');
   bEnd.type = 'button';
+  if (overNow > 0) {
+    // 引擎会拒绝，但按钮留着也别让人白点一次：直接说明还差什么
+    bEnd.disabled = true;
+    bEnd.title = `面前区超出 ${overNow} 张，先整理再结束回合`;
+  }
   bEnd.addEventListener('click', () => sendAction({ type: 'endTurn' }));
   groups.appendChild(bEnd);
 
@@ -1620,6 +1734,53 @@ function firstPlayableZhou(v) {
   if (up.length) return up[0].zhouId;
   const board = (g && Array.isArray(g.board) ? g.board : []) || [];
   return board.length ? board[0].id : null;
+}
+
+/**
+ * 整理面前区：13 张是回末上限，回合内超过了就得自己选保哪 13 张。
+ * 只弃不换粮、不占行动——所以行动已用完时也能用（否则会锁死）。
+ */
+function buildTrimControls(v) {
+  const g = gv(v);
+  const limit = (g && g.fieldLimit) || 13;
+  const len = (g && Array.isArray(g.myField) ? g.myField.length : 0);
+  const over = Math.max(0, len - limit);
+  const n = S.ui.fieldPicks.length;
+
+  const box = el('div', 'zl-action-group');
+  const info = el('div', 'zl-selection-bar');
+  info.appendChild(el('b', '', '整理面前区'));
+  info.appendChild(el('span', '', `已选 ${n} 张 · 需要弃 ${over} 张（只弃不换粮、不占行动）`));
+  box.appendChild(info);
+
+  const ok = el(
+    'button',
+    'zl-btn zl-btn-primary',
+    n > 0 ? `弃这 ${n} 张，剩 ${len - n} 张` : `点面前区的牌来选（需弃 ${over} 张）`
+  );
+  ok.type = 'button';
+  ok.disabled = n === 0;
+  ok.addEventListener('click', async () => {
+    if (!n) return;
+    const ids = S.ui.fieldPicks.slice();
+    // 先收面板再发请求：SSE 回包可能比 resetSelection 更早到，
+    // 不然会留下一个「需要弃 0 张」的陈旧面板（还能点，但引擎会拒）
+    S.ui.mode = null;
+    S.ui.fieldPicks = [];
+    await sendAction({ type: 'trimField', fieldIds: ids });
+    renderAll();
+  });
+  box.appendChild(ok);
+
+  const cancel = el('button', 'zl-btn zl-btn-ghost', '取消');
+  cancel.type = 'button';
+  cancel.addEventListener('click', () => {
+    S.ui.mode = null;
+    S.ui.fieldPicks = [];
+    renderAll();
+  });
+  box.appendChild(cancel);
+  return box;
 }
 
 function buildDiscardControls(v) {

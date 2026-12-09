@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- 名将收集条版式预览（纯静态，只为看样式，不连服务） -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>名将收集 · 版式预览</title>
+<link rel="stylesheet" href="../web/public/style.css">
+<style>
+  body{ padding:1rem; background:var(--cloth); }
+  .wrap{ max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:1rem; }
+  .cap{ font-size:.72rem; color:var(--ink-3); letter-spacing:.1em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="cap">① 收起态（默认）</div>
+  <section class="zl-collect">
+    <button class="zl-collect-bar" type="button">
+      <span class="zl-collect-head">名将收集</span>
+      <span class="zl-collect-caret"></span>
+      <span class="zl-collect-chip is-part"><span class="zl-collect-name">五虎上将</span><b class="zl-collect-num">2/5</b></span>
+      <span class="zl-collect-chip"><span class="zl-collect-name">五子良将</span><b class="zl-collect-num">0/5</b></span>
+      <span class="zl-collect-chip is-part"><span class="zl-collect-name">江东虎臣</span><b class="zl-collect-num">1/5</b></span>
+      <span class="zl-collect-chip"><span class="zl-collect-name">西凉铁骑</span><b class="zl-collect-num">0/5</b></span>
+      <span class="zl-collect-chip is-done"><span class="zl-collect-name">曹魏谋士</span><b class="zl-collect-num">已收</b></span>
+      <span class="zl-collect-chip"><span class="zl-collect-name">蜀汉谋士</span><b class="zl-collect-num">0/5</b></span>
+      <span class="zl-collect-chip"><span class="zl-collect-name">汉末名士</span><b class="zl-collect-num">0/5</b></span>
+      <span class="zl-collect-chip"><span class="zl-collect-name">江东文臣</span><b class="zl-collect-num">0/5</b></span>
+      <span class="zl-collect-tip">已收 1/8 组</span>
+    </button>
+  </section>
+
+  <div class="cap">② 展开态（点一下）</div>
+  <section class="zl-collect is-open">
+    <button class="zl-collect-bar" type="button">
+      <span class="zl-collect-head">名将收集</span>
+      <span class="zl-collect-caret"></span>
+      <span class="zl-collect-chip is-part"><span class="zl-collect-name">五虎上将</span><b class="zl-collect-num">2/5</b></span>
+      <span class="zl-collect-chip"><span class="zl-collect-name">五子良将</span><b class="zl-collect-num">0/5</b></span>
+      <span class="zl-collect-chip is-part"><span class="zl-collect-name">江东虎臣</span><b class="zl-collect-num">1/5</b></span>
+      <span class="zl-collect-chip"><span class="zl-collect-name">西凉铁骑</span><b class="zl-collect-num">0/5</b></span>
+      <span class="zl-collect-chip is-done"><span class="zl-collect-name">曹魏谋士</span><b class="zl-collect-num">已收</b></span>
+      <span class="zl-collect-chip"><span class="zl-collect-name">蜀汉谋士</span><b class="zl-collect-num">0/5</b></span>
+      <span class="zl-collect-chip"><span class="zl-collect-name">汉末名士</span><b class="zl-collect-num">0/5</b></span>
+      <span class="zl-collect-chip"><span class="zl-collect-name">江东文臣</span><b class="zl-collect-num">0/5</b></span>
+      <span class="zl-collect-tip">已收 1/8 组</span>
+    </button>
+    <div class="zl-collect-panel">
+      <div class="zl-collect-grid">
+        <div class="zl-collect-card is-part">
+          <div class="zl-collect-card-head"><b class="zl-collect-card-name">五虎上将</b><em class="zl-collect-card-tag">蜀·武</em><span class="zl-collect-card-num">2/5</span></div>
+          <div class="zl-collect-names"><span class="zl-collect-person is-got">关羽</span><span class="zl-collect-person is-got">张飞</span><span class="zl-collect-person">赵云</span><span class="zl-collect-person">马超</span><span class="zl-collect-person">黄忠</span></div>
+        </div>
+        <div class="zl-collect-card">
+          <div class="zl-collect-card-head"><b class="zl-collect-card-name">五子良将</b><em class="zl-collect-card-tag">魏·武</em><span class="zl-collect-card-num">0/5</span></div>
+          <div class="zl-collect-names"><span class="zl-collect-person">张辽</span><span class="zl-collect-person">乐进</span><span class="zl-collect-person">于禁</span><span class="zl-collect-person">张郃</span><span class="zl-collect-person">徐晃</span></div>
+        </div>
+        <div class="zl-collect-card is-part">
+          <div class="zl-collect-card-head"><b class="zl-collect-card-name">江东虎臣</b><em class="zl-collect-card-tag">吴·武</em><span class="zl-collect-card-num">1/5</span></div>
+          <div class="zl-collect-names"><span class="zl-collect-person">孙策</span><span class="zl-collect-person is-got">太史慈</span><span class="zl-collect-person">甘宁</span><span class="zl-collect-person">周泰</span><span class="zl-collect-person">凌统</span></div>
+        </div>
+        <div class="zl-collect-card">
+          <div class="zl-collect-card-head"><b class="zl-collect-card-name">西凉铁骑</b><em class="zl-collect-card-tag">群·武</em><span class="zl-collect-card-num">0/5</span></div>
+          <div class="zl-collect-names"><span class="zl-collect-person">董卓</span><span class="zl-collect-person">马腾</span><span class="zl-collect-person">韩遂</span><span class="zl-collect-person">张绣</span><span class="zl-collect-person">胡车儿</span></div>
+        </div>
+        <div class="zl-collect-card is-done">
+          <div class="zl-collect-card-head"><b class="zl-collect-card-name">曹魏谋士</b><em class="zl-collect-card-tag">魏·谋</em><span class="zl-collect-card-num">已收 +1 神器</span></div>
+          <div class="zl-collect-names"><span class="zl-collect-person is-got">郭嘉</span><span class="zl-collect-person is-got">贾诩</span><span class="zl-collect-person is-got">荀攸</span><span class="zl-collect-person is-got">司马懿</span><span class="zl-collect-person is-got">刘晔</span></div>
+        </div>
+        <div class="zl-collect-card">
+          <div class="zl-collect-card-head"><b class="zl-collect-card-name">蜀汉谋士</b><em class="zl-collect-card-tag">蜀·谋</em><span class="zl-collect-card-num">0/5</span></div>
+          <div class="zl-collect-names"><span class="zl-collect-person">诸葛亮</span><span class="zl-collect-person">庞统</span><span class="zl-collect-person">法正</span><span class="zl-collect-person">徐庶</span><span class="zl-collect-person">马谡</span></div>
+        </div>
+        <div class="zl-collect-card">
+          <div class="zl-collect-card-head"><b class="zl-collect-card-name">汉末名士</b><em class="zl-collect-card-tag">群·文</em><span class="zl-collect-card-num">0/5</span></div>
+          <div class="zl-collect-names"><span class="zl-collect-person">田丰</span><span class="zl-collect-person">沮授</span><span class="zl-collect-person">王允</span><span class="zl-collect-person">孔融</span><span class="zl-collect-person">陈登</span></div>
+        </div>
+        <div class="zl-collect-card">
+          <div class="zl-collect-card-head"><b class="zl-collect-card-name">江东文臣</b><em class="zl-collect-card-tag">吴·文</em><span class="zl-collect-card-num">0/5</span></div>
+          <div class="zl-collect-names"><span class="zl-collect-person">张昭</span><span class="zl-collect-person">张纮</span><span class="zl-collect-person">诸葛瑾</span><span class="zl-collect-person">顾雍</span><span class="zl-collect-person">阚泽</span></div>
+        </div>
+      </div>
+      <div class="zl-collect-note">粗体 = 本局已收进名册（浅色 = 还差）；凑齐一组 5 人得 1 个神器，每组每局一次。</div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

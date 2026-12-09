@@ -173,7 +173,8 @@ await step(
   '用计谋',
   async () => {
     await click('#tutMotes .zl-tut-mo');
-    await sleep(220);
+    await sleep(260);
+    await shot('p16b_计谋大图');
     await click('#zoomActs .zl-btn', '用这张计谋');
   },
   'p17_摸到许褚'
