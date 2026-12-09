@@ -165,37 +165,42 @@ const FIRST_BONUS = 3;
 //     避免把 36 座城的凑牌谜题抹平。
 //  3. when: 'own' 只能在自己回合用；'any' 可在任意时刻响应（如截粮）。
 // ============================================================
+// v5.15：次数统一 5 次，粮耗按实测强度定价（_build/hero-batch.js 三局型并行实测，
+// 4 人 2.24 万局 24.0%–26.0%（极差 2.0pp）、3 人 1.79 万局 31.9%–34.5%（2.7pp）、
+// 6 人 8960 局 15.5%–17.5%（2.0pp）；详见 测试报告_主公技_v5.15.md）。
+// 定价原则：一次技能 ≈ 一张牌/一次换牌（1.5–2 点收益）；发动率越接近 5/5 越要贵，
+// 只能打 1.3–1.6 次的张辽/孙权则相反——按「实际能兑现的次数」折算单次价值。
 const HEROES = [
   {
-    id: 'cao', name: '曹操', title: '截粮', when: 'any', cap: 2, cost: 2,
-    text: '他人起事后，花 2 粮，从该次起事消耗的人物中随机取 1 张进手牌。',
+    id: 'cao', name: '曹操', title: '截粮', when: 'any', cap: 5, cost: 1,
+    text: '他人起事后，花 1 粮，从该次起事消耗的人物中随机取 1 张进手牌。',
   },
   {
-    id: 'liubiao', name: '刘表', title: '积粮', when: 'own', cap: 3, cost: 2,
-    text: '弃牌换粮时每张多 +1 粮；回合内花 2 粮抽 1 张人物牌。',
+    id: 'liubiao', name: '刘表', title: '积粮', when: 'own', cap: 5, cost: 1,
+    text: '弃牌换粮时每张多 +1 粮；回合内花 1 粮抽 1 张人物牌。',
   },
   {
-    id: 'sunquan', name: '孙权', title: '制衡', when: 'own', cap: 2, cost: 3,
+    id: 'sunquan', name: '孙权', title: '制衡', when: 'own', cap: 5, cost: 3,
     text: '花 3 粮，弃至多 2 张手牌，然后摸等量牌。',
   },
   {
-    id: 'liubei', name: '刘备', title: '纵横', when: 'own', cap: 2, cost: 0,
-    text: '每局 2 次：给一名玩家 1 张你选的牌，获得他随机 1 张手牌。',
+    id: 'liubei', name: '刘备', title: '纵横', when: 'own', cap: 5, cost: 1,
+    text: '花 1 粮：给一名玩家 1 张你选的牌，获得他随机 1 张手牌。',
   },
   {
-    id: 'pangtong', name: '庞统', title: '连环', when: 'chain', cap: 3, cost: 2,
+    id: 'pangtong', name: '庞统', title: '连环', when: 'chain', cap: 5, cost: 2,
     text: '出牌连锁时若完成自然连锁，花 2 粮额外获得 1 张计谋卡。',
   },
   {
-    id: 'zhangliao', name: '张辽', title: '突袭', when: 'own', cap: 2, cost: 3,
-    text: '花 3 粮，将 1 张手牌直接置于面前区（不占行动）。',
+    id: 'zhangliao', name: '张辽', title: '突袭', when: 'own', cap: 5, cost: 4,
+    text: '花 4 粮，将 1 张手牌直接置于面前区（不占行动）。',
   },
   {
-    id: 'jiaxu', name: '贾诩', title: '毒士', when: 'own', cap: 2, cost: 1,
+    id: 'jiaxu', name: '贾诩', title: '毒士', when: 'own', cap: 5, cost: 1,
     text: '花 1 粮布防：下一次针对你的计谋无效（直到用掉）。',
   },
   {
-    id: 'lusu', name: '鲁肃', title: '榻上策', when: 'own', cap: 2, cost: 2,
+    id: 'lusu', name: '鲁肃', title: '榻上策', when: 'own', cap: 5, cost: 2,
     text: '花 2 粮，弃掉中央 1 座州郡并重翻 1 张，然后摸 1 张人物牌。',
   },
 ];
@@ -1295,16 +1300,19 @@ function doPlayChain(state, seat, act) {
 
   if (p.grain < grainCost) return { error: '粮草不足，需要 ' + grainCost + ' 粮草强连锁' };
 
-  // 庞统·连环：本手完成过自然连锁，可花 2 粮额外得 1 张计谋卡
+  // 庞统·连环：本手完成过自然连锁，按技能标价额外得 1 张计谋卡
   // 必须先校验再执行，否则会出现「牌已打出、粮已扣、技能却不成立」的脏状态
+  // （v5.14：粮耗改读 def.cost，原来写死 2 粮，调价后会出现「0 粮技能仍扣 2 粮」）
   const wantHero = act.useHero === true;
   let heroMoCost = 0;
   if (wantHero) {
     if (p.hero !== 'pangtong') return { error: '你没有【连环】技能' };
     if (p.heroLeft <= 0) return { error: '【连环】本局次数已用尽' };
     if (naturalCount < 1) return { error: '【连环】需本次连锁完成至少一次自然连锁' };
-    heroMoCost = 2;
-    if (p.grain < grainCost + heroMoCost) return { error: '粮草不足，【连环】还需 2 粮' };
+    heroMoCost = heroDef('pangtong').cost;
+    if (p.grain < grainCost + heroMoCost) {
+      return { error: '粮草不足，【连环】还需 ' + heroMoCost + ' 粮' };
+    }
   }
 
   // 完美连锁：恰好 3 张，且两段都是「同势力 + 同类型」的全连锁
@@ -1323,7 +1331,8 @@ function doPlayChain(state, seat, act) {
   let moGain = gains.mo;
   let heroMo = 0;
   if (p.chainBonusPerLink > 0) moGain += Math.min(naturalCount, p.chainBonusMax);
-  if (heroMoCost > 0) {
+  if (wantHero) {
+    // 0 粮也要扣次数：判定条件不能写成 heroMoCost > 0
     p.grain -= heroMoCost;
     p.heroLeft -= 1;
     heroMo = 1;

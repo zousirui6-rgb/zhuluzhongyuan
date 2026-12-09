@@ -457,7 +457,10 @@ function decideTurn(view, seat) {
   const wantHeroChain = (cards) => {
     const h = view.myHero;
     if (!h || h.id !== 'pangtong' || !h.usable) return false;
-    if (myGrain < (h.cost || 2) + 1) return false;
+    // 注意：不能写 h.cost || 2 —— 0 粮（v5.14 的庞统）会被 falsy 判成 2 粮，
+    // 白白多留 2 粮的余量，等于把这个技能的价值量低了
+    const heroCost = h.cost == null ? 2 : h.cost;
+    if (myGrain < heroCost + 1) return false;
     if (!cards || cards.length < 2) return false;
     return cards[1].faction === cards[0].faction && cards[1].type === cards[0].type;
   };

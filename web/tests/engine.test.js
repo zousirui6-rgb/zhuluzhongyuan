@@ -3087,10 +3087,16 @@ function heroAction(e, state, seat, payload) {
   return e.action({ state, seat, action: Object.assign({ type: 'useHero' }, payload || {}) });
 }
 
-/** 把某个座位的技能改成指定 id（局内改写，便于每个用例精确布阵） */
-function setHero(state, seat, id) {
+/** 技能定义（次数/粮耗都从表里取，调价后这些用例不用再改数字） */
+function heroDefOf(id) {
   const def = engine._internal.HEROES.find((h) => h.id === id);
   assert.ok(def, `技能表里没有 ${id}`);
+  return def;
+}
+
+/** 把某个座位的技能改成指定 id（局内改写，便于每个用例精确布阵） */
+function setHero(state, seat, id) {
+  const def = heroDefOf(id);
   const p = state.players[seat];
   p.hero = id;
   p.heroLeft = def.cap;
@@ -3115,10 +3121,10 @@ test('主公技可按座位指定，且技能对所有玩家公开（view 可见
   const v = e.view({ state: s, seat: 1 });
   assert.deepEqual(v.players.map((p) => p.hero), ['cao', 'sunquan', 'lusu'], '技能应是公开信息');
   assert.equal(v.myHero.id, 'sunquan', 'view 应给出自己的技能');
-  assert.equal(v.myHero.left, 2, '孙权制衡每局 2 次');
+  assert.equal(v.myHero.left, heroDefOf('sunquan').cap, '我的剩余次数应等于技能上限');
 });
 
-test('曹操·截粮：他人起事后花 2 粮随机取回 1 张，且只对最近一次起事生效', () => {
+test('曹操·截粮：他人起事后按标价花粮随机取回 1 张，且只对最近一次起事生效', () => {
   const e = need();
   const s = newGame(3, { heroes: ['cao', 'cao', 'cao'] });
   const a = s.turnSeat;
@@ -3142,8 +3148,8 @@ test('曹操·截粮：他人起事后花 2 粮随机取回 1 张，且只对最
   assert.ok(!after.error, `截粮应成功：${after.error}`);
   const st = after.state || after;
   assert.equal(handOf(st, b).length, handBefore + 1, '手牌应 +1');
-  assert.equal(grainOf(st, b), grainBefore - 2, '应花 2 粮');
-  assert.equal(st.players[b].heroLeft, 1, '截粮每局 2 次，用后应剩 1');
+  assert.equal(grainOf(st, b), grainBefore - heroDefOf('cao').cost, '应扣技能标价的粮');
+  assert.equal(st.players[b].heroLeft, heroDefOf('cao').cap - 1, '次数应减 1');
   assert.equal(st.lootPool.length, lootBefore - 1, '池中应少 1 张');
 });
 
@@ -3171,24 +3177,25 @@ test('刘表·积粮：弃牌换粮每张 +1（弃 1 得 2）', () => {
   assert.equal(grainOf(after, a), 2, `积粮下弃 1 张应得 2 粮，实际 ${grainOf(after, a)}`);
 });
 
-test('刘表·积粮：花 2 粮抽 1 张；粮不足时被拒', () => {
+test('刘表·积粮：按标价花粮抽 1 张；粮不足时被拒', () => {
   const e = need();
   const s = newGame(3, { heroes: ['cao', 'cao', 'cao'] });
   const a = s.turnSeat;
   setHero(s, a, 'liubiao');
 
-  setGrain(s, a, 1);
+  const liuCost = heroDefOf('liubiao').cost;
+  setGrain(s, a, liuCost - 1);
   const poor = heroAction(e, s, a);
-  assert.ok(poor.error, '只有 1 粮时不该能发动（需 2）');
+  assert.ok(poor.error, `粮不足 ${liuCost} 时不该能发动`);
 
-  setGrain(s, a, 4);
+  setGrain(s, a, liuCost + 2);
   const handBefore = handOf(s, a).length;
   const r = heroAction(e, s, a);
   assert.ok(!r.error, `积粮应成功：${r.error}`);
   const st = r.state || r;
-  assert.equal(grainOf(st, a), 2, '应花 2 粮');
+  assert.equal(grainOf(st, a), 2, '应扣掉标价的粮');
   assert.equal(handOf(st, a).length, handBefore + 1, '应摸 1 张');
-  assert.equal(st.players[a].heroLeft, 2, '积粮每局 3 次，用后应剩 2');
+  assert.equal(st.players[a].heroLeft, heroDefOf('liubiao').cap - 1, '次数应减 1');
 });
 
 test('孙权·制衡：花 3 粮弃 2 摸 2，手牌数不变', () => {
@@ -3214,17 +3221,18 @@ test('孙权·制衡：次数用尽后被拒', () => {
   const a = s.turnSeat;
   setHero(s, a, 'sunquan');
   const hand = takeCards(s, ['张辽', '关羽', '许褚']);
+  const sqCap = heroDefOf('sunquan').cap;
   setHand(s, a, hand);
-  setGrain(s, a, 9);
+  setGrain(s, a, sqCap * heroDefOf('sunquan').cost + 2);
   let cur = s;
-  for (let i = 0; i < 2; i += 1) {
+  for (let i = 0; i < sqCap; i += 1) {
     const r = heroAction(e, cur, a, { cardIds: [handOf(cur, a)[0].id] });
     assert.ok(!r.error, `第 ${i + 1} 次制衡应成功：${r.error}`);
     cur = r.state || r;
   }
-  assert.equal(cur.players[a].heroLeft, 0, '两次后次数应为 0');
-  const third = heroAction(e, cur, a, { cardIds: [handOf(cur, a)[0].id] });
-  assert.ok(third.error, '第 3 次应被拒');
+  assert.equal(cur.players[a].heroLeft, 0, `${sqCap} 次后次数应为 0`);
+  const more = heroAction(e, cur, a, { cardIds: [handOf(cur, a)[0].id] });
+  assert.ok(more.error, `第 ${sqCap + 1} 次应被拒`);
 });
 
 test('刘备·纵横：给 1 张换 1 张，双方手牌数不变', () => {
@@ -3246,26 +3254,28 @@ test('刘备·纵横：给 1 张换 1 张，双方手牌数不变', () => {
   assert.ok(!handOf(st, a).some((c) => c.id === giveId), '甲给出的牌应已离手');
 });
 
-test('刘备·纵横：每局 2 次，用尽后被拒', () => {
+test('刘备·纵横：次数用尽后被拒', () => {
   const e = need();
   const s = newGame(3, { heroes: ['cao', 'cao', 'cao'] });
   const a = s.turnSeat;
   const b = (a + 1) % 3;
   setHero(s, a, 'liubei');
+  const lbCap = heroDefOf('liubei').cap;
   setHand(s, a, takeCards(s, ['张辽', '关羽']));
   setHand(s, b, takeCards(s, ['许褚', '孙策']));
+  setGrain(s, a, lbCap * heroDefOf('liubei').cost + 2);
   let cur = s;
-  for (let i = 0; i < 2; i += 1) {
+  for (let i = 0; i < lbCap; i += 1) {
     const r = heroAction(e, cur, a, { targetSeat: b, cardId: handOf(cur, a)[0].id });
     assert.ok(!r.error, `第 ${i + 1} 次纵横应成功：${r.error}`);
     cur = r.state || r;
   }
-  assert.equal(cur.players[a].heroLeft, 0, '两次后次数应为 0');
-  const third = heroAction(e, cur, a, { targetSeat: b, cardId: handOf(cur, a)[0].id });
-  assert.ok(third.error, '第 3 次应被拒');
+  assert.equal(cur.players[a].heroLeft, 0, `${lbCap} 次后次数应为 0`);
+  const more = heroAction(e, cur, a, { targetSeat: b, cardId: handOf(cur, a)[0].id });
+  assert.ok(more.error, `第 ${lbCap + 1} 次应被拒`);
 });
 
-test('庞统·连环：自然连锁时花 2 粮额外得 1 张计谋', () => {
+test('庞统·连环：自然连锁时额外得 1 张计谋', () => {
   const e = need();
   const s = newGame(3, { heroes: ['cao', 'cao', 'cao'] });
   const a = s.turnSeat;
@@ -3284,8 +3294,10 @@ test('庞统·连环：自然连锁时花 2 粮额外得 1 张计谋', () => {
   const st = r.state || r;
   // 自然连锁本身：武 +1 粮；连环再花 2 粮；额外 +1 计谋
   assert.equal(moOf(st, a).length, moBefore + 1, '应额外得 1 张计谋');
-  assert.equal(st.players[a].heroLeft, 2, '庞统每局 3 次，用后应剩 2');
-  assert.equal(grainOf(st, a), 4, `自然连锁 +1 粮、连环 -2 粮，应为 4，实际 ${grainOf(st, a)}`);
+  assert.equal(st.players[a].heroLeft, heroDefOf('pangtong').cap - 1, '次数应减 1');
+  const ptCost = heroDefOf('pangtong').cost;
+  assert.equal(grainOf(st, a), 5 + 1 - ptCost,
+    `自然连锁 +1 粮、连环 -${ptCost} 粮，应为 ${5 + 1 - ptCost}，实际 ${grainOf(st, a)}`);
 });
 
 test('庞统·连环：没有自然连锁时不能发动，且连锁本身照常结算', () => {
@@ -3307,7 +3319,7 @@ test('庞统·连环：没有自然连锁时不能发动，且连锁本身照常
   assert.equal(handOf(s, a).length, 2, '被拒时手牌不应被消耗');
 });
 
-test('张辽·突袭：花 3 粮把 1 张手牌直接送进面前区（不占行动）', () => {
+test('张辽·突袭：按标价花粮把 1 张手牌直接送进面前区（不占行动）', () => {
   const e = need();
   const s = newGame(3, { heroes: ['cao', 'cao', 'cao'] });
   const a = s.turnSeat;
@@ -3321,7 +3333,7 @@ test('张辽·突袭：花 3 粮把 1 张手牌直接送进面前区（不占行
   const st = r.state || r;
   assert.equal(fieldOf(st, a).length, 1, '面前区应 +1 张');
   assert.equal(handOf(st, a).length, 1, '手牌应 -1 张');
-  assert.equal(grainOf(st, a), 2, '应花 3 粮');
+  assert.equal(grainOf(st, a), 5 - heroDefOf('zhangliao').cost, '应扣掉标价的粮');
   assert.equal(st.players[a].actionsLeft, 1, '不应消耗行动');
 });
 
@@ -3359,7 +3371,7 @@ test('贾诩·毒士：布防后，针对自己的计谋失效且只挡一次', 
   assert.equal(fieldOf(st2, b).length, 0, '第二次应正常夺走面前区 1 张');
 });
 
-test('鲁肃·榻上策：花 2 粮撤换中央 1 座城并摸 1 张，中央数量不变', () => {
+test('鲁肃·榻上策：按标价花粮撤换中央 1 座城并摸 1 张，中央数量不变', () => {
   const e = need();
   const s = newGame(3, { heroes: ['cao', 'cao', 'cao'] });
   const a = s.turnSeat;
@@ -3372,11 +3384,11 @@ test('鲁肃·榻上策：花 2 粮撤换中央 1 座城并摸 1 张，中央数
   const st = r.state || r;
   assert.equal(boardOf(st).length, 4, '中央应仍是 4 座城');
   assert.ok(!boardOf(st).some((z) => z.id === target.id), '被撤换的城应离开中央');
-  assert.equal(grainOf(st, a), 2, '应花 2 粮');
+  assert.equal(grainOf(st, a), 4 - heroDefOf('lusu').cost, '应扣掉标价的粮');
   assert.equal(handOf(st, a).length, hand0 + 1, '应额外摸 1 张人物牌');
 });
 
-test('张辽·突袭：粮草不足 3 时被拒，且不扣次数', () => {
+test('张辽·突袭：粮草不足标价时被拒，且不扣次数', () => {
   const e = need();
   const s = newGame(3, { heroes: ['cao', 'cao', 'cao'] });
   const a = s.turnSeat;
@@ -3384,11 +3396,11 @@ test('张辽·突袭：粮草不足 3 时被拒，且不扣次数', () => {
   const hand = takeCards(s, ['张辽', '关羽']);
   setHand(s, a, hand);
   setField(s, a, []);
-  setGrain(s, a, 2);
+  setGrain(s, a, heroDefOf('zhangliao').cost - 1);
   const r = heroAction(e, s, a, { cardId: hand[0].id });
-  assert.ok(r.error, '2 粮不足以发动突袭');
+  assert.ok(r.error, '粮不够标价时不能发动突袭');
   assert.ok(/粮草不足/.test(r.error), `报错应说明粮不足：${r.error}`);
-  assert.equal(s.players[a].heroLeft, 2, '失败不应扣次数');
+  assert.equal(s.players[a].heroLeft, heroDefOf('zhangliao').cap, '失败不应扣次数');
   assert.equal(handOf(s, a).length, 2, '失败不应把牌送进面前区');
 });
 
@@ -3455,7 +3467,7 @@ test('孙权·制衡：一次最多换 2 张，选 3 张被拒', () => {
   const r = heroAction(e, s, a, { cardIds: hand.map((c) => c.id) });
   assert.ok(r.error, '选 3 张应被拒');
   assert.equal(grainOf(s, a), 6, '失败不应扣粮');
-  assert.equal(s.players[a].heroLeft, 2, '失败不应扣次数');
+  assert.equal(s.players[a].heroLeft, heroDefOf('sunquan').cap, '失败不应扣次数');
 });
 
 test('刘备·纵横：目标手里没牌时被拒，且不扣次数', () => {
@@ -3469,7 +3481,7 @@ test('刘备·纵横：目标手里没牌时被拒，且不扣次数', () => {
   setHand(s, b, []);
   const r = heroAction(e, s, a, { targetSeat: b, cardId: mine[0].id });
   assert.ok(r.error, '目标空手应被拒');
-  assert.equal(s.players[a].heroLeft, 2, '失败不应扣次数');
+  assert.equal(s.players[a].heroLeft, heroDefOf('liubei').cap, '失败不应扣次数');
   assert.equal(handOf(s, a).length, 1, '失败不应把牌送出去');
 });
 
