@@ -4,7 +4,7 @@ node_modules/
 # 本地运行产物
 *.log
 .tmp_del_*/
-.tmp-chrome-prof*/
+.tmp-chrome-*/
 .wbapp_*.genie
 web/_sse_tmp.txt
 

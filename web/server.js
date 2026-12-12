@@ -879,6 +879,7 @@ async function handleApi(req, res, pathname, query) {
         maxPlayers: meta.maxPlayers,
         minPlayers: meta.minPlayers,
         spectatorCount: spectatorsOf(room).length,
+        maxSpectators: MAX_SPECTATORS,
         hostName: (findMember(room, room.hostId) || {}).name || '—',
         createdAt: room.createdAt,
       });
@@ -1015,6 +1016,31 @@ async function handleApi(req, res, pathname, query) {
     }
 
     const member = findMember(room, session.id);
+
+    // 观战者入座：大厅里还有空位时，把观战身份转成玩家
+    if (req.method === 'POST' && sub === 'sit') {
+      if (!member) return sendError(res, 403, '你还没有加入这个房间', 'NOT_MEMBER');
+      if (!member.isSpectator) {
+        // 已经在座，前端重试/双击都当成功处理，不报错
+        return sendJson(res, 200, { room: roomView(room, member), seat: member.seat, already: true });
+      }
+      if (room.phase !== 'lobby') {
+        return sendError(res, 400, '对局已经开始了，只能等下一局再入座', 'NOT_LOBBY');
+      }
+      const meta = engineMeta();
+      if (playersOf(room).length >= meta.maxPlayers) {
+        return sendError(res, 400, `座位已满（最多 ${meta.maxPlayers} 人）`, 'SEATS_FULL');
+      }
+      const seat = freeSeat(room);
+      if (seat < 0) return sendError(res, 400, '没有空座位了', 'SEATS_FULL');
+      member.seat = seat;
+      member.isSpectator = false;
+      room.updatedAt = now();
+      room.rev += 1;
+      pushSystem(room, `${meta.seatLabels[seat] || '?'} 号位 · ${member.name} 入座（原观战）`);
+      broadcast(room);
+      return sendJson(res, 200, { room: roomView(room, member), seat });
+    }
 
     // 离开
     if (req.method === 'POST' && sub === 'leave') {

@@ -840,3 +840,111 @@ test('健壮性：非法 JSON / 超大 body / 路径穿越都不崩', async (t) 
   const health = await request(app, 'GET', '/api/rooms', { token: host.token });
   assert.ok(health.status < 500, `经过异常输入后服务应仍可用，实际 ${health.status}`);
 });
+
+/* ============================================================
+ * 观战：不占座、不能操作、能入座、有人数上限
+ * ============================================================ */
+
+function roomOf(res) {
+  return res.data && res.data.room ? res.data.room : res.data;
+}
+
+test('观战：加入后不占座（playerCount 不变、isSpectator=true、cut 在观战名单里）', async (t) => {
+  const app = await createApp(t);
+  const host = await newSession(app, '房主');
+  const fan = await newSession(app, '看客');
+  const room = await createRoom(app, host);
+
+  const before = roomOf(await getState(app, host, room.code));
+  const joined = await joinRoom(app, fan, room.code, { asSpectator: true });
+  assert.equal(joined.status, 200, `观战加入应 200，实际 ${joined.status}：${joined.text}`);
+  assert.equal(joined.data.spectator, true, `响应应标明 spectator=true：${joined.text}`);
+  const jr = roomOf(joined);
+  assert.equal(jr.me.isSpectator, true, '观战者 me.isSpectator 应为 true');
+  assert.equal(jr.me.seat, -1, '观战者不应占座位（seat 为 -1）');
+
+  const after = roomOf(await getState(app, host, room.code));
+  assert.equal(after.config.playerCount, before.config.playerCount, '观战者不该让玩家人数 +1');
+  assert.equal(after.config.spectatorCount, before.config.spectatorCount + 1, '观战人数应 +1');
+  const spec = (after.members || []).find((m) => m.name === '看客');
+  assert.ok(spec && spec.isSpectator === true, `成员表里应有观战身份：${JSON.stringify(after.members)}`);
+});
+
+test('观战：不能出牌/结束回合（403 SPECTATOR）', async (t) => {
+  const app = await createApp(t);
+  const host = await newSession(app, '房主');
+  const room = await createRoom(app, host);
+  for (let i = 0; i < 2; i += 1) {
+    const p = await newSession(app, `玩家${i + 2}`);
+    assert.equal((await joinRoom(app, p, room.code)).status, 200);
+  }
+  const fan = await newSession(app, '看客');
+  await joinRoom(app, fan, room.code, { asSpectator: true });
+  assert.equal((await startRoom(app, host, room.code)).status, 200, '开局应成功');
+
+  for (const action of [{ type: 'endTurn' }, { type: 'discard', cardIds: [] }, { type: 'draw' }]) {
+    const res = await sendAction(app, fan, room.code, action);
+    assert.equal(res.status, 403, `观战者执行 ${action.type} 应 403，实际 ${res.status}：${res.text}`);
+    assert.equal(res.data.code, 'SPECTATOR', `错误码应是 SPECTATOR：${res.text}`);
+  }
+
+  // 但发言是允许的：观战者能聊，只是不能动牌
+  const chat = await request(app, 'POST', `/api/rooms/${room.code}/chat`, {
+    token: fan.token,
+    body: { text: '打得漂亮' },
+  });
+  assert.equal(chat.status, 200, `观战者发言应 200，实际 ${chat.status}：${chat.text}`);
+});
+
+test('观战：大厅里能「入座」，入座后拿到真实座位并成为玩家', async (t) => {
+  const app = await createApp(t);
+  const host = await newSession(app, '房主');
+  const fan = await newSession(app, '看客');
+  const room = await createRoom(app, host);
+  await joinRoom(app, fan, room.code, { asSpectator: true });
+
+  const sat = await request(app, 'POST', `/api/rooms/${room.code}/sit`, { token: fan.token });
+  assert.equal(sat.status, 200, `观战入座应 200，实际 ${sat.status}：${sat.text}`);
+  const r = roomOf(sat);
+  assert.equal(r.me.isSpectator, false, '入座后 isSpectator 应为 false');
+  assert.ok(Number.isInteger(r.me.seat) && r.me.seat >= 0, `入座后应有合法座位，实际 ${r.me.seat}`);
+  assert.equal(r.config.playerCount, 2, '玩家人数应变成 2');
+  assert.equal(r.config.spectatorCount, 0, '观战人数应回归 0');
+
+  // 幂等：再点一次不报错、也不多占座
+  const again = await request(app, 'POST', `/api/rooms/${room.code}/sit`, { token: fan.token });
+  assert.equal(again.status, 200, `已在座再入座应仍 200，实际 ${again.status}：${again.text}`);
+  assert.equal(roomOf(again).config.playerCount, 2, '重复入座不该多出玩家');
+});
+
+test('观战：对局开始后不能再入座（NOT_LOBBY）', async (t) => {
+  const app = await createApp(t);
+  const host = await newSession(app, '房主');
+  const room = await createRoom(app, host);
+  for (let i = 0; i < 2; i += 1) {
+    const p = await newSession(app, `玩家${i + 2}`);
+    await joinRoom(app, p, room.code);
+  }
+  const fan = await newSession(app, '看客');
+  await joinRoom(app, fan, room.code, { asSpectator: true });
+  await startRoom(app, host, room.code);
+
+  const sat = await request(app, 'POST', `/api/rooms/${room.code}/sit`, { token: fan.token });
+  assert.equal(sat.status, 400, `对局中入座应 400，实际 ${sat.status}：${sat.text}`);
+  assert.equal(sat.data.code, 'NOT_LOBBY', `错误码应是 NOT_LOBBY：${sat.text}`);
+});
+
+test('观战：最多 10 人，第 11 个进不来（ROOM_FULL）', async (t) => {
+  const app = await createApp(t);
+  const host = await newSession(app, '房主');
+  const room = await createRoom(app, host);
+  for (let i = 1; i <= 10; i += 1) {
+    const s = await newSession(app, `看客${i}`);
+    const j = await joinRoom(app, s, room.code, { asSpectator: true });
+    assert.equal(j.status, 200, `第 ${i} 个观战者应能进，实际 ${j.status}：${j.text}`);
+  }
+  const extra = await newSession(app, '第十一位');
+  const j = await joinRoom(app, extra, room.code, { asSpectator: true });
+  assert.equal(j.status, 400, `第 11 个观战者应被拒，实际 ${j.status}：${j.text}`);
+  assert.equal(j.data.code, 'ROOM_FULL', `错误码应是 ROOM_FULL：${j.text}`);
+});

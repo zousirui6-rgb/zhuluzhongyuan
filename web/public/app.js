@@ -317,8 +317,9 @@ async function doCreateRoom() {
   }
 }
 
-async function doJoinRoom(codeRaw) {
+async function doJoinRoom(codeRaw, opts) {
   const code = String(codeRaw || '').trim().toUpperCase();
+  const spectate = !!(opts && opts.spectate);
   if (code.length < 4) {
     toast('房间号是 6 位，检查一下？', 'err');
     return;
@@ -334,8 +335,9 @@ async function doJoinRoom(codeRaw) {
     await ensureSession(nick);
     localStorage.setItem(LS_NAME, S.player.name);
     syncNameInputs(S.player.name);
-    await api('POST', '/api/rooms/' + code + '/join', {});
+    await api('POST', '/api/rooms/' + code + '/join', spectate ? { asSpectator: true } : {});
     sessionStorage.setItem('zl_joined_' + code, '1');
+    if (spectate) toast('已进入观战：只看不打，随时可以入座', 'ok');
     goRoom(code);
   } catch (e) {
     if (e.code === 'ROOM_NOT_FOUND') toast('房间不存在或已关闭', 'err');
@@ -355,7 +357,8 @@ async function loadRooms() {
       return;
     }
     list.forEach((r) => {
-      const btn = el('button', 'zl-room-item');
+      const card = el('div', 'zl-room-item');
+      const btn = el('button', 'zl-room-main');
       btn.type = 'button';
       const top = el('div', 'zl-room-item-top');
       top.appendChild(el('span', 'zl-room-item-code', r.code));
@@ -370,8 +373,18 @@ async function loadRooms() {
       bot.appendChild(el('span', '', r.playerCount + ' 人' + (r.spectatorCount ? ' · 观战 ' + r.spectatorCount : '')));
       bot.appendChild(el('span', '', '触发 ' + r.trigger));
       btn.appendChild(bot);
-      btn.addEventListener('click', () => doJoinRoom(r.code));
-      box.appendChild(btn);
+      // 对局中的桌子点进去只能看，直接按观战处理
+      btn.addEventListener('click', () => doJoinRoom(r.code, { spectate: r.phase !== 'lobby' }));
+      card.appendChild(btn);
+
+      const watch = el('button', 'zl-room-watch');
+      watch.type = 'button';
+      watch.title = '以观战身份进入：只看不打，能看牌桌和战报';
+      watch.appendChild(el('span', 'zl-room-watch-ico', '👀'));
+      watch.appendChild(el('span', 'zl-room-watch-txt', '观战'));
+      watch.addEventListener('click', () => doJoinRoom(r.code, { spectate: true }));
+      card.appendChild(watch);
+      box.appendChild(card);
     });
   } catch (e) {
     box.innerHTML = '';
@@ -381,7 +394,8 @@ async function loadRooms() {
 
 // ------------------------------------------------------------------ 房间连接
 
-function enterRoom(code) {
+function enterRoom(code, opts) {
+  const wantSpectate = !!(opts && opts.spectate);
   S.code = code;
   S.view = null;
   S.lastRev = -1;
@@ -396,17 +410,17 @@ function enterRoom(code) {
   // 先确保入座（join 是幂等的：已在房间里会直接返回原座位）
   (async () => {
     try {
-      await api('POST', '/api/rooms/' + code + '/join', {});
+      await api('POST', '/api/rooms/' + code + '/join', wantSpectate ? { asSpectator: true } : {});
     } catch (e) {
       if (e.code === 'ROOM_NOT_FOUND') {
         toast('房间不存在或已关闭', 'err');
         goHome();
         return;
       }
-      // 房间满了 → 退一步当观战者
+      // 房间满了 / 对局已开始 → 退一步当观战者
       try {
         await api('POST', '/api/rooms/' + code + '/join', { asSpectator: true });
-        toast('房间坐满了，先进去观战', 'ok');
+        toast(e.code === 'ROOM_FULL' ? '房间坐满了，先进去观战' : '对局已经开始，以观战身份进入', 'ok');
       } catch (e2) {
         toast(e2.message || e.message, 'err');
         goHome();
@@ -674,8 +688,14 @@ function renderTopbar(v) {
   $('tbCode').textContent = v.code;
   $('tbRoomName').textContent = v.name || '';
   const g = gv(v);
+  const isSpect = !!(v.me && v.me.isSpectator);
+  const roleEl = $('tbRole');
+  if (roleEl) {
+    roleEl.hidden = !isSpect;
+    if (isSpect) roleEl.textContent = '👀 观战';
+  }
   let hint = '等待房主开始对局…';
-  if (v.phase === 'playing') hint = (g && g.hint) || '对局进行中';
+  if (v.phase === 'playing') hint = isSpect ? '观战中 · 只看不打' : (g && g.hint) || '对局进行中';
   else if (v.phase === 'over') hint = '本局已结束';
   else if (!v.config.engineReady) hint = '规则引擎正在装载，请稍候…';
   else if (v.config.canStart) hint = '人齐了，房主可以开始';
@@ -985,10 +1005,8 @@ function renderPlayers(v) {
 
   // 大厅阶段还没有对局数据：只在中央列出「谁入座了」，左右留白
   if (!viewPlayers.length) {
-    const members = (v.members || []).filter((m) => !m.isSpectator).sort((a, b) => a.seat - b.seat);
-    if (seatMe < 0 && members.length) {
-      left.appendChild(el('p', 'zl-empty', '观战中'));
-    }
+    // 观战者不占座，左右两列没有「自己的位置」也没有对手，留白更干净
+    // （身份由顶栏「观战」标记 + 座位表的观战名单 + 底部操作条说明）
     return;
   }
 
@@ -1120,7 +1138,115 @@ function iconNode(name) {
 
 // ------------------------------------------------------------------ 渲染：我的区域
 
+/**
+ * 观战视角：观战者没有手牌/面前区，三格布局里那两块永远是空的，
+ * 干脆把整块换成「全场局势」——每人一格，公开信息全摊开
+ *（粮/城分/神器/手牌数/计谋数/面前区的牌/已占州郡/主公技/名将进度）。
+ * 手牌与计谋内容仍然不可见：观战只看得见牌桌上摆着的东西。
+ */
+function renderSpectator(v) {
+  const g = gv(v);
+  const panel = $('mePanel');
+  const labels = (v.meta && v.meta.seatLabels) || [];
+  const members = v.members || [];
+  const specCount = members.filter((m) => m.isSpectator).length;
+  const players = (g && Array.isArray(g.players) ? g.players.slice() : []).sort((a, b) => a.seat - b.seat);
+  // 大厅还没开局：没有局势可看，整块收起来（座位表和操作条已经说明一切），
+  // 硬撑一个空面板只会把下面的按钮挤出视野
+  if (panel) panel.hidden = players.length === 0;
+  if (!players.length) return;
+  if (panel) panel.classList.add('is-spectator');
+  const heroName = (id) => {
+    const t = (g && Array.isArray(g.heroTable) ? g.heroTable : []).find((h) => h.id === id);
+    return t ? t.name : null;
+  };
+
+  $('meSeat').textContent = '观';
+  $('meTitle').textContent = '观战视角';
+  $('meMeta').innerHTML = '';
+  $('meMeta').appendChild(stat('city', '触发', num(v.trigger) + ' 城'));
+  if (g && g.round) $('meMeta').appendChild(stat('score', '大轮', '第 ' + g.round + ' 轮'));
+  if (specCount > 1) $('meMeta').appendChild(stat('hand', '同看', specCount + ' 人'));
+
+  const row = $('myFieldRow');
+  row.innerHTML = '';
+  row.classList.add('zl-spec-grid');
+  row.classList.remove('is-many');
+
+  players.forEach((p) => {
+    const mem = members.find((m) => m.seat === p.seat && !m.isSpectator);
+    const tile = el('div', 'zl-spec-tile' + (p.isTurn ? ' is-turn' : '') + (p.out ? ' is-out' : ''));
+
+    const head = el('div', 'zl-spec-head');
+    const dot = el('span', 'zl-seat-dot');
+    dot.style.background = (mem && mem.color) || '#8a7663';
+    head.appendChild(dot);
+    head.appendChild(el('b', 'zl-spec-name', (labels[p.seat] || p.seat + 1) + ' · ' + (p.name || '—')));
+    if (mem && mem.isAI) head.appendChild(el('span', 'zl-ai-tag', 'AI'));
+    if (p.isTurn) head.appendChild(el('span', 'zl-spec-turn', '行动中'));
+    else if (p.out) head.appendChild(el('span', 'zl-spec-out', '出局'));
+    tile.appendChild(head);
+
+    const stats = el('div', 'zl-spec-stats');
+    stats.appendChild(el('span', '', '粮 ' + num(p.grain)));
+    stats.appendChild(el('span', '', `城 ${num(p.zhouCount)} 座 · ${num(p.zhouValue)} 分`));
+    stats.appendChild(el('span', '', '神器 ' + num(p.artifacts)));
+    stats.appendChild(el('span', '', '手牌 ' + num(p.handCount)));
+    stats.appendChild(el('span', '', '计谋 ' + num(p.moCount)));
+    if (p.collectionCount) stats.appendChild(el('span', 'is-hl', '名将 ' + num(p.collectionCount) + ' 组'));
+    tile.appendChild(stats);
+
+    const hn = p.hero ? heroName(p.hero) : null;
+    if (hn) tile.appendChild(el('div', 'zl-spec-hero', '主公技 · ' + hn));
+
+    const fieldBox = el('div', 'zl-spec-field');
+    const cards = Array.isArray(p.field) ? p.field : [];
+    if (!cards.length) {
+      fieldBox.appendChild(el('span', 'zl-spec-none', '面前无兵'));
+    } else {
+      cards.forEach((c) => {
+        const f = FACTION[c.faction] || { name: '?', color: '#8a7663' };
+        const chip = el('span', 'zl-spec-card', (TYPE_LABEL[c.type] || '') + '·' + (c.name || '—'));
+        chip.style.setProperty('--fc', f.color);
+        fieldBox.appendChild(chip);
+      });
+    }
+    tile.appendChild(fieldBox);
+
+    if (Array.isArray(p.zhous) && p.zhous.length) {
+      tile.appendChild(el('div', 'zl-spec-zhous',
+        '已占 ' + p.zhous.map((z) => z.name + '（+' + num(z.value) + '）').join('、')));
+    }
+    row.appendChild(tile);
+  });
+  if (!players.length) row.appendChild(el('p', 'zl-spec-wait', '还没开局 · 房主开战后这里会列出每位诸侯的粮草、州郡、面前区与已占城池'));
+  else row.appendChild(el('div', 'zl-spec-note',
+    '观战只看牌桌上的公开信息：手牌与计谋内容不可见；战报在右侧实时刷新。'));
+
+  $('fieldHint').textContent = players.length ? `全场 ${players.length} 人 · 手牌与计谋内容不可见` : '';
+  $('handHint').textContent = '';
+  $('handRow').innerHTML = '';
+  $('moRow').innerHTML = '';
+  row.classList.toggle('is-many', players.length > 3);
+}
+
 function renderMe(v) {
+  const panel = $('mePanel');
+  if (panel) {
+    panel.hidden = false;
+    panel.classList.remove('is-spectator');
+  }
+  $('myFieldRow').classList.remove('zl-spec-grid');
+  // 大厅：谁都没有牌，这块「面前区/手牌/计谋」全是空的；
+  // 而它 214px 的最小高会把座位表和操作条挤到视野外（规则列表还占着位置），直接收起来
+  if (v.phase === 'lobby') {
+    if (panel) panel.hidden = true;
+    return;
+  }
+  if (v.me && v.me.isSpectator) {
+    renderSpectator(v);
+    return;
+  }
   const g = gv(v);
   const seatMe = mySeat(v);
   const labels = (v.meta && v.meta.seatLabels) || [];
@@ -1390,7 +1516,10 @@ function renderCollections(v) {
   strip.innerHTML = '';
   const g = gv(v);
   const cols = g && Array.isArray(g.myCollections) ? g.myCollections : [];
-  if (!cols.length || v.phase !== 'playing') {
+  // 观战者没有「自己的收集册」：引擎给的是空进度，显示出来全 0/5 只会误导，
+  // 各家的收集组数已经在观战面板里按人列了
+  const spectating = !!(v.me && v.me.isSpectator);
+  if (!cols.length || v.phase !== 'playing' || spectating) {
     strip.hidden = true;
     return;
   }
@@ -2277,14 +2406,38 @@ function buildMoteControls(v) {
 
 function renderLobbyActions(bar, v) {
   const isHost = v.me && v.me.id === v.hostId;
+  const isSpect = !!(v.me && v.me.isSpectator);
   const prompt = el('div', 'zl-actions-prompt');
-  prompt.textContent = v.config.canStart
-    ? '人齐了，可以开战'
-    : v.config.startBlockedReason || '等待诸侯入座';
+  prompt.textContent = isSpect
+    ? (v.config.canStart ? '观战中 · 房主随时可能开战' : '观战中 · 等房主开局，空位随时能入座')
+    : v.config.canStart
+      ? '人齐了，可以开战'
+      : v.config.startBlockedReason || '等待诸侯入座';
   bar.appendChild(prompt);
 
   const g = el('div', 'zl-action-group');
-  if (isHost) {
+  if (isSpect) {
+    if (v.config.canJoin) {
+      const sit = el('button', 'zl-btn zl-btn-primary', '🪑 入座参战');
+      sit.type = 'button';
+      sit.title = '把观战身份换成座位（仅大厅内、有空位时可用）';
+      sit.addEventListener('click', async () => {
+        sit.disabled = true;
+        try {
+          await api('POST', '/api/rooms/' + S.code + '/sit', {});
+          toast('已入座，等人齐开战', 'ok');
+          resetUi();
+        } catch (e) {
+          toast(e.message, 'err');
+        } finally {
+          sit.disabled = false;
+        }
+      });
+      g.appendChild(sit);
+    } else {
+      g.appendChild(el('span', 'zl-wait', '座位已满，只能观战'));
+    }
+  } else if (isHost) {
     const start = el('button', 'zl-btn zl-btn-primary');
     start.appendChild(iconNode('sword'));
     start.appendChild(el('span', '', ' 开始对局'));
@@ -2363,6 +2516,8 @@ function renderOverActions(bar, v) {
       }
     });
     g.appendChild(again);
+  } else if (v.me && v.me.isSpectator) {
+    g.appendChild(el('span', 'zl-wait', '观战结束 · 等房主再来一局'));
   } else {
     g.appendChild(el('span', 'zl-wait', '等房主再来一局'));
   }
@@ -2691,6 +2846,10 @@ function init() {
     });
   });
   $('joinBtn').addEventListener('click', () => doJoinRoom($('codeInput').value));
+  const watchBtn = $('watchBtn');
+  if (watchBtn) {
+    watchBtn.addEventListener('click', () => doJoinRoom($('codeInput').value, { spectate: true }));
+  }
   $('codeInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') doJoinRoom($('codeInput').value);
   });
