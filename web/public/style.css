@@ -2548,3 +2548,344 @@ body.is-zoomed{ overflow:hidden; }
 @media (max-width:720px){
   .zl-seat-ring > .zl-seat{ flex:0 0 176px; }
 }
+
+/* ==========================================================================
+   v5.20 · 照着实体桌游再走一遍
+   上一版把席位摆到了州郡上方，但两张凳子并排坐在桌头，看着仍是「一排面板」。
+   这一版补的是桌游真正的空间关系：
+     1) 席位绕着桌走（三人局左右对坐），左右两侧换成竖摆的窄垫；
+     2) 州郡那圈描边做成有厚度的木桌沿，毡面正中压一方极淡的印；
+     3) 轮到谁，桌沿就伸一枚金箭头指过去，席位也跟着呼吸；
+     4) 手牌拢成扇面，不再像表格里的一行；
+     5) 议事从横贯全宽的一条收进右栏——桌面因此拿到整屏高度，桌下也不再压一条米色长条。
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- 议事收进右栏 */
+
+@media (min-width:1081px){
+  /* 只改分区：行高沿用上面原有的 1fr / auto，矮视口那套整页滚动的规则不受影响 */
+  .zl-layout{
+    grid-template-areas:
+      "center log"
+      "center chat";
+  }
+  .zl-chat-bar{ max-height:132px; }
+  /* 252px 一栏放不下「横着左右分栏」，改回上下：上面翻话，下面发 */
+  .zl-chat-bar .zl-dock-chat{ flex-direction:column; align-items:stretch; gap:.42rem; }
+  .zl-chat-bar .zl-chat{ justify-content:flex-start; }
+  .zl-chat-bar .zl-chat-form{ flex:0 0 auto; width:100%; }
+  .zl-chat-form .zl-btn{ flex:0 0 auto; }
+}
+
+/* ---------------------------------------------------------------- 桌沿与毡面徽记 */
+
+/* 桌沿：原来的 5px 实边只是一圈深棕，看不出厚度。改成三层同心影——
+   内侧亮一道（木沿的倒角）、中间 11px 的深木、最外一层极淡的反弹光，
+   州郡卡就像摆在一条真有厚度的木框里，而不是贴在一块深色矩形上。 */
+.zl-zhou-panel{
+  border:0;
+  border-radius:20px;
+  box-shadow:
+    0 0 0 2px rgba(255,236,205,.14) inset,
+    0 0 0 3px #7d5732,
+    0 0 0 4px #a37b46,
+    0 0 0 12px #452a12,
+    0 0 0 13px rgba(163,123,70,.42),
+    0 26px 42px -26px rgba(28,17,5,.95),
+    inset 0 12px 34px rgba(0,0,0,.5);
+}
+/* 毡面正中一方极淡的「逐鹿中原」：桌游桌上都有一块印花，牌摊开时它只当背景 */
+.zl-zhou-panel::before{
+  content:"逐鹿中原";
+  position:absolute; left:50%; top:53%;
+  transform:translate(-50%,-50%);
+  font-size:clamp(1.9rem, 5.4vw, 3.9rem);
+  font-weight:800; letter-spacing:.2em; text-indent:.2em;
+  color:rgba(232,203,150,.055);
+  white-space:nowrap; pointer-events:none; user-select:none;
+  z-index:0;
+}
+/* 印外一圈极细的环形压痕：只有一道边，不抢牌 */
+.zl-zhou-panel::after{
+  content:"";
+  position:absolute; left:50%; top:53%;
+  width:min(56vh,400px); aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  border:1px solid rgba(232,203,150,.1);
+  box-shadow:
+    inset 0 0 0 13px rgba(232,203,150,.018),
+    inset 0 0 0 14px rgba(232,203,150,.055);
+  pointer-events:none;
+  z-index:0;
+}
+/* 印在牌下面：抬头、牌行、脚注各自抬起一层 */
+.zl-zhou-panel > .zl-panel-head,
+.zl-zhou-panel > .zl-zhou-row,
+.zl-zhou-panel > .zl-panel-foot{ position:relative; z-index:1; }
+
+/* 桌沿往外扩了 13px，横向间距一起放宽，席位才不会压在木框上 */
+.zl-table{ gap:.55rem .95rem; }
+
+/* ---------------------------------------------------------------- 左右席位：竖摆的窄垫 */
+
+/* 只在宽屏成立：窄屏时席位退回横滑的一排，那里人人都是横卡，不能一套一套换排法 */
+@media (min-width:1081px){
+.zl-seat-left,
+.zl-seat-right{ width:126px; }
+.zl-seat-left{ margin-right:0; }
+.zl-seat-right{ margin-left:0; }
+
+/* 侧席是「贴在桌边的一块玩家垫」：座色从左边挪到顶边，正好朝向桌面 */
+.zl-seat.is-side{
+  border-left-width:1px;
+  border-top:3px solid var(--seat, #8a7663);
+  border-radius:10px;
+  padding:.46rem .42rem .52rem;
+  text-align:center;
+}
+.zl-seat.is-side .zl-player-head{
+  padding-right:0; gap:.2rem .26rem; justify-content:center;
+}
+.zl-seat.is-side .zl-player-name{ font-size:.86rem; }
+.zl-seat.is-side .zl-player-seat{
+  width:1.5em; height:1.5em; font-size:.66rem; border-radius:5px;
+}
+/* 主公技在侧席不挂角落（会压住名字），改成名字下面一行小字 */
+.zl-seat.is-side .zl-hero-tag{
+  position:static; display:block; max-width:100%;
+  margin:.26rem auto 0; text-align:center;
+  font-size:.6rem; line-height:1.45;
+}
+/* 六项数值在 126px 里只能两列三行 */
+.zl-seat.is-side .zl-player-stats{
+  grid-template-columns:repeat(2, minmax(0,1fr));
+  gap:.16rem; margin-top:.34rem;
+}
+.zl-seat.is-side .zl-stat{
+  justify-content:center; gap:.1em;
+  padding:.06em .18em; font-size:.66rem;
+}
+.zl-seat.is-side .zl-stat b{ font-size:.8rem; }
+.zl-seat.is-side .zl-player-field{
+  gap:.16rem; margin-top:.32rem; justify-content:center; min-height:0;
+}
+.zl-seat.is-side .zl-mini-card{ width:18px; height:24px; font-size:.54rem; border-radius:3px; }
+.zl-seat.is-side .zl-mini-card.is-group-start{ margin-left:.14rem; }
+.zl-seat.is-side .zl-field-empty{ font-size:.62rem; line-height:1.4; }
+.zl-seat.is-side .zl-player-zhous{ gap:.14rem; margin-top:.3rem; justify-content:center; }
+.zl-seat.is-side .zl-zhou-chip{ font-size:.6rem; padding:.04em .3em; }
+.zl-seat.is-side .zl-collect-tag,
+.zl-seat.is-side .zl-first-tag{
+  font-size:.6rem; padding:.03em .34em; margin-top:.28rem;
+  display:inline-flex; align-items:center; gap:.2em;
+}
+.zl-seat.is-side .zl-ai-tag{ font-size:.54rem; padding:.02em .28em; }
+.zl-seat.is-side .zl-ico{ display:none; }
+}
+
+/* 窄屏横滑：三个分区的盒子退出排布，席位自己当行内的一格——
+   否则「上排」那张容器会把它底下的三个人竖着叠成一列，横滑就滑不出东西了 */
+@media (max-width:1080px){
+  .zl-seat-left,
+  .zl-seat-top,
+  .zl-seat-right{
+    display:contents;
+  }
+  .zl-seat-ring .zl-seat{
+    flex:0 0 172px;
+    min-width:0;
+    scroll-snap-align:start;
+  }
+}
+
+/* ---------------------------------------------------------------- 回合指示 */
+
+/* 轮到谁：桌沿伸一枚金箭头指向那位诸侯 + 席位缓慢呼吸。
+   以前的「上移 2px + 橘边」在六个人里几乎认不出来。 */
+.zl-seat.is-turn{ transform:translateY(-2px); }
+@media (prefers-reduced-motion:no-preference){
+  .zl-seat.is-turn{ animation:zl-turn-breathe 2.4s ease-in-out infinite; }
+}
+@keyframes zl-turn-breathe{
+  0%,100%{
+    box-shadow:0 0 0 1px rgba(224,138,60,.35), 0 14px 28px -18px rgba(0,0,0,.95),
+               inset 0 1px 0 rgba(255,238,205,.1);
+  }
+  50%{
+    box-shadow:0 0 0 2px rgba(224,138,60,.6), 0 0 24px -2px rgba(224,138,60,.45),
+               0 14px 28px -18px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,238,205,.1);
+  }
+}
+/* 箭头：从席位朝桌心那一侧伸出去，四个方位各一个朝向 */
+.zl-seat.is-turn::before{
+  content:""; position:absolute; width:0; height:0; z-index:3;
+  border:7px solid transparent;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));
+}
+.zl-seat.is-turn[data-slot="t"]::before{
+  left:50%; bottom:-7px; margin-left:-7px;
+  border-top-color:#e08a3c; border-bottom-width:0;
+}
+.zl-seat.is-turn[data-slot="l"]::before{
+  top:50%; right:-7px; margin-top:-7px;
+  border-left-color:#e08a3c; border-right-width:0;
+}
+.zl-seat.is-turn[data-slot="r"]::before{
+  top:50%; left:-7px; margin-top:-7px;
+  border-right-color:#e08a3c; border-left-width:0;
+}
+
+/* ---------------------------------------------------------------- 手牌：拢成扇面 */
+
+.zl-hand-row .zl-card{
+  transform:rotate(var(--rot, 0deg)) translateY(var(--dy, 0px));
+  transform-origin:50% 130%;
+}
+.zl-hand-row .zl-card:hover,
+.zl-hand-row .zl-card:focus-visible{
+  transform:rotate(0deg) translateY(-9px) scale(1.05);
+  z-index:70;
+}
+/* 出牌/选中时也别带着扇面的斜角，摆正了才像「拿起一张」 */
+.zl-hand-row .zl-card.is-selected{
+  transform:rotate(0deg) translateY(-6px);
+  z-index:60;
+}
+
+/* ---------------------------------------------------------------- 毡面上的两叠牌 */
+
+/* 州郡 / 武将两叠牌背夹着牌行摆在毡面上：牌堆剩几张，是「还能玩几手」最直观的刻度。
+   毡面没留白时（窄屏）它们会缩到牌行底下，所以 z-index 压在卡下面——挤到就藏起来，
+   不会压在州郡卡面上。 */
+.zl-deck-pile{
+  position:absolute; top:57%;
+  width:46px; height:66px;
+  transform:translateY(-50%);
+  z-index:0; pointer-events:none; user-select:none;
+  display:none;
+}
+.zl-deck-pile-zhou{ left:.5rem; }
+.zl-deck-pile-wu{ right:.5rem; }
+@media (min-width:1220px){
+  .zl-deck-pile{ display:block; }
+}
+.zl-deck-back,
+.zl-deck-face{
+  position:absolute; inset:0;
+  border-radius:7px;
+  background:
+    repeating-linear-gradient(45deg, rgba(226,196,140,.06) 0 3px, transparent 3px 6px),
+    linear-gradient(160deg,#2c4f41,#173029);
+  border:1px solid #4f7d69;
+  box-shadow:0 6px 14px -9px rgba(0,0,0,.9);
+}
+/* 两张牌背错开一点：一叠牌的厚度 */
+.zl-deck-back:nth-child(1){ transform:translate(3px,4px) rotate(3.2deg); opacity:.5; }
+.zl-deck-back:nth-child(2){ transform:translate(1.5px,2px) rotate(1.6deg); opacity:.75; }
+/* 右手的牌堆镜像错开，两叠才像一对 */
+.zl-deck-pile-wu .zl-deck-back:nth-child(1){ transform:translate(-3px,4px) rotate(-3.2deg); }
+.zl-deck-pile-wu .zl-deck-back:nth-child(2){ transform:translate(-1.5px,2px) rotate(-1.6deg); }
+.zl-deck-face{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.08rem;
+  background:
+    radial-gradient(circle at 50% 32%, rgba(232,203,150,.16), transparent 64%),
+    repeating-linear-gradient(45deg, rgba(226,196,140,.055) 0 3px, transparent 3px 6px),
+    linear-gradient(160deg,#2f5546,#16302a);
+  border:1px solid rgba(160,205,180,.5);
+  box-shadow:
+    inset 0 0 0 1px rgba(0,0,0,.4),
+    inset 0 0 0 3px rgba(226,196,140,.07),
+    0 8px 16px -10px rgba(0,0,0,.95);
+}
+.zl-deck-face b{
+  font-size:1.12rem; font-weight:800; line-height:1;
+  color:#eadfc2; font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 2px rgba(0,0,0,.75);
+}
+.zl-deck-face em{
+  font-style:normal; font-size:.55rem; letter-spacing:.16em;
+  color:#a8c8b6; text-indent:.16em;
+}
+/* 快摸完了：数字转橘，提醒该抢城了 */
+.zl-deck-pile.is-low .zl-deck-face b{ color:#ffc182; }
+.zl-deck-pile.is-low .zl-deck-face{ border-color:rgba(224,138,60,.6); }
+
+/* 议事搬走后中栏变高，州郡卡不必再卡在 138px。上限跟着视口走：
+   牌要占满毡面，又得给左右两叠牌堆留出位置——固定 164px 在 1920 上会留下三百多像素空毡。
+   25vw - 183px 这条线是照「两侧席位各 126 + 牌堆 54」反推的，1366 上正好够牌堆站住。
+   收紧时不放大：is-tight / is-operating 那两套小卡面照旧生效。 */
+.zl-center:not(.is-tight):not(.is-operating) .zl-zhou-row{
+  grid-template-columns:repeat(4, minmax(0, clamp(150px, calc(25vw - 183px), 208px)));
+}
+
+/* ---------------------------------------------------------------- 面前区空态 */
+
+/* 面前区空着时，那块虚线阵地铺满整格——「留给你摆兵的位置」，
+   中间压一个极淡的「兵」字，空着也是一块像样的阵地，不是一块空方框。 */
+.zl-me-body .zl-field-row:empty{
+  flex:1 1 auto;
+  position:relative;
+  min-height:64px;
+}
+.zl-me-body .zl-field-row:empty::before{
+  content:"兵";
+  position:absolute; inset:0;
+  display:grid; place-items:center;
+  font-size:2.9rem; font-weight:800;
+  color:rgba(255,236,205,.05);
+  pointer-events:none; user-select:none;
+}
+
+/* ---------------------------------------------------------------- 大厅：内容不满屏时居中 */
+
+/* 议事搬进右栏后，大厅那半屏就没有东西填了（我的行动台与收集条在大厅是隐藏的），
+   中栏会空出一大片桌面。用两个自动伸缩的占位把内容夹在中间：
+   内容溢出时它们会塌成 0，不会像 justify-content:center 那样把顶部顶出视野。
+   只在 is-lobby 下生效——对局中这两块若也去分空间，会把我的行动台压薄。 */
+.zl-center.is-lobby .zl-center-scroll::before,
+.zl-center.is-lobby .zl-center-scroll::after{
+  content:"";
+  flex:1 1 0;
+  min-height:0;
+}
+
+/* ---------------------------------------------------------------- 空牌位 */
+
+/* 大厅「洗牌中…」和牌堆摸完后的空位，原来是几个灰方块，像禁用的输入框。
+   改成毡面上的一个牌位：牌背同款织纹 + 虚线轮廓，一眼看出「这里该有一张牌」。 */
+.zl-zhou.is-empty{
+  display:grid; place-items:center;
+  color:#93b7a8;
+  font-size:.78rem; letter-spacing:.06em;
+  background:
+    repeating-linear-gradient(45deg, rgba(226,196,140,.05) 0 3px, transparent 3px 6px),
+    linear-gradient(160deg,#2b4b3f,#183028);
+  border:1px dashed rgba(160,205,180,.42);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35), inset 0 6px 18px rgba(0,0,0,.35);
+}
+/* 大厅里牌位按牌的比例立起来，别让整块毡面塌成一条 */
+.zl-center.is-lobby .zl-zhou.is-empty{
+  aspect-ratio:2 / 3;
+  min-height:0;
+}
+
+/* ---------------------------------------------------------------- 小卡面上的条件条 */
+
+/* 起事/收窄时州郡卡只有 104px 宽，条件条还是 13px 字号、每个条件独占一行，
+   四五行字糊掉半张卡。缩小成两行预览（条件条内的「可起事」票排在最前，不会被裁掉），
+   完整条件看上方起事面板或点开大图。 */
+.zl-center.is-operating .zl-zhou-reqline,
+.zl-center.is-tight .zl-zhou-reqline{
+  font-size:.6rem;
+  line-height:1.3;
+  padding:.2rem .18rem .16rem;
+  max-height:4.5em;   /* 整三行：再多就靠悬停放大 / 起事面板看全文 */
+  overflow:hidden;
+}
+.zl-center.is-operating .zl-zhou-reqline b,
+.zl-center.is-tight .zl-zhou-reqline b{ font-size:1.06em; }
+.zl-center.is-operating .zl-zhou-reqline .zl-req-can,
+.zl-center.is-tight .zl-zhou-reqline .zl-req-can{
+  font-size:.9em; padding:.02em .38em; margin-right:.16rem;
+}

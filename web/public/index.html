@@ -182,6 +182,17 @@
           <span class="zl-panel-sub" id="deckInfo"></span>
         </div>
         <div class="zl-zhou-row" id="zhouRow"></div>
+        <!-- 桌上的两叠牌：实体桌游里牌堆是摆在毡面上、夹着牌行的，不是一个数字 -->
+        <div class="zl-deck-pile zl-deck-pile-zhou" id="deckPile" hidden aria-hidden="true">
+          <i class="zl-deck-back"></i>
+          <i class="zl-deck-back"></i>
+          <i class="zl-deck-face"><b id="deckPileNum">0</b><em>州郡</em></i>
+        </div>
+        <div class="zl-deck-pile zl-deck-pile-wu" id="deckPileWu" hidden aria-hidden="true">
+          <i class="zl-deck-back"></i>
+          <i class="zl-deck-back"></i>
+          <i class="zl-deck-face"><b id="deckPileWuNum">0</b><em>武将</em></i>
+        </div>
         <div class="zl-panel-foot" id="feltHint"></div>
         </section>
       </section>

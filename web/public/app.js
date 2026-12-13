@@ -622,6 +622,8 @@ function renderAll() {
   // 起事/用计时给中栏打标记：州郡卡收小，操作面板拿回竖直空间
   const center = document.querySelector('.zl-center');
   if (center) center.classList.toggle('is-operating', !!S.ui.mode);
+  // 大厅中栏只有「入座名单 + 州郡占位」，内容撑不满一屏，交给 CSS 居中
+  if (center) center.classList.toggle('is-lobby', v.phase === 'lobby');
   renderTopbar(v);
   renderBoard(v);
   renderPlayers(v);
@@ -827,6 +829,9 @@ function renderBoard(v) {
   $('deckInfo').textContent = dc
     ? `牌堆 州郡 ${num(dc.zhou)} · 武将 ${num(dc.wu)} · 计谋 ${num(dc.mo)}`
     : '';
+  // 毡面左右那两叠牌：牌堆剩多少，看着就知道还剩几手
+  setDeckPile('deckPile', 'deckPileNum', dc && dc.zhou, 8);
+  setDeckPile('deckPileWu', 'deckPileWuNum', dc && dc.wu, 12);
 
   let foot = '';
   if (g && g.turnDone && g.pending && g.pending.kind === 'chainDone')
@@ -837,6 +842,39 @@ function renderBoard(v) {
 }
 
 const num = (n) => (Number.isFinite(Number(n)) ? Number(n) : '—');
+
+/**
+ * 毡面上的牌堆：数量进卡片，摸到快见底时转橘色（提醒该抢最后一轮了）。
+ * 没有牌堆数据（大厅、观战）就整叠收起来，别留一个空壳在桌上。
+ */
+function setDeckPile(pileId, numId, left, lowAt) {
+  const pile = $(pileId);
+  if (!pile) return;
+  const n = Number(left);
+  pile.hidden = !Number.isFinite(n);
+  if (!Number.isFinite(n)) return;
+  $(numId).textContent = String(n);
+  pile.classList.toggle('is-low', n <= lowAt);
+}
+
+/**
+ * 把一排手牌摆成扇面：以中轴为心，越靠外转得越多、落得越低。
+ * 手牌上限只有 3 张，开角给到 ±4° 就够看出「一把牌」，再大就点不准了。
+ */
+function fanOut(row) {
+  const cards = [...row.children].filter((n) => n.classList.contains('zl-card'));
+  const n = cards.length;
+  if (n < 2) {
+    cards.forEach((c) => { c.style.removeProperty('--rot'); c.style.removeProperty('--dy'); });
+    return;
+  }
+  const step = Math.min(4, 20 / (n - 1));
+  cards.forEach((c, i) => {
+    const k = i - (n - 1) / 2;
+    c.style.setProperty('--rot', (k * step).toFixed(2) + 'deg');
+    c.style.setProperty('--dy', (k * k * 1.4).toFixed(1) + 'px');
+  });
+}
 
 /**
  * 计谋卡图路径：/motes/mNN.webp，NN 为两位编号（01..36）
@@ -992,10 +1030,11 @@ function fieldSummary(cards) {
 
 // 环绕牌桌：对手按顺时针坐成「左 → 上排 → 右」。
 // 上排几个、两侧各几个，按人数定死，别让 JS 去猜坐标。
+// 两人对局就是「隔桌对坐」：全塞上排的话，桌上只有一排凳子，围着的感觉就没了。
 const RING_PLAN = {
   1: ['t'],
-  2: ['t', 't'],
-  3: ['t', 't', 't'],
+  2: ['l', 'r'],
+  3: ['l', 't', 'r'],
   4: ['l', 't', 't', 'r'],
   5: ['l', 't', 't', 't', 'r'],
 };
@@ -1046,6 +1085,8 @@ function renderPlayers(v) {
     node.classList.add('zl-seat');
     const where = plan[i] || 't';
     node.dataset.slot = where;
+    // 左右两侧的席位是「竖着摆在桌边」的窄垫：内部必须换一套排法
+    if (where === 'l' || where === 'r') node.classList.add('is-side');
     cols[colOf[where]].appendChild(node);
   });
 
@@ -1332,6 +1373,8 @@ function renderMe(v) {
     if (handClickable) node.addEventListener('click', () => onHandCardClick(c.id));
     handRow.appendChild(node);
   });
+  // 手牌拢成扇面：实体桌游的手牌是捏在手里的一叠，平铺一排太像表格
+  fanOut(handRow);
   if (!hand.length && v.phase === 'playing') handRow.appendChild(el('p', 'zl-empty', '手上没有武将牌了'));
 
   const fieldLimit = (g && g.fieldLimit) || 13;
