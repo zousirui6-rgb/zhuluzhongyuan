@@ -990,12 +990,20 @@ function fieldSummary(cards) {
     .join(' ');
 }
 
+// 环绕牌桌：对手按顺时针坐成「左 → 上排 → 右」。
+// 上排几个、两侧各几个，按人数定死，别让 JS 去猜坐标。
+const RING_PLAN = {
+  1: ['t'],
+  2: ['t', 't'],
+  3: ['t', 't', 't'],
+  4: ['l', 't', 't', 'r'],
+  5: ['l', 't', 't', 't', 'r'],
+};
+
 function renderPlayers(v) {
-  const left = $('seatsLeft');
-  const right = $('seatsRight');
-  if (!left || !right) return;
-  left.innerHTML = '';
-  right.innerHTML = '';
+  const ring = $('seatRing');
+  if (!ring) return;
+  ring.innerHTML = '';
 
   const g = gv(v);
   const seatMe = mySeat(v);
@@ -1003,12 +1011,8 @@ function renderPlayers(v) {
   const viewPlayers = (g && Array.isArray(g.players) ? g.players : []) || [];
   const turnSeat = g && Number.isInteger(g.turnSeat) ? g.turnSeat : -1;
 
-  // 大厅阶段还没有对局数据：只在中央列出「谁入座了」，左右留白
-  if (!viewPlayers.length) {
-    // 观战者不占座，左右两列没有「自己的位置」也没有对手，留白更干净
-    // （身份由顶栏「观战」标记 + 座位表的观战名单 + 底部操作条说明）
-    return;
-  }
+  // 大厅阶段还没有对局数据：席位留空，只靠中央的座位表点人数
+  if (!viewPlayers.length) return;
 
   // 对手按「离我的座次距离」排：下家坐右手第一位，之后左右交替，围着州郡散开
   const n = Math.max(viewPlayers.length, 1);
@@ -1022,14 +1026,28 @@ function renderPlayers(v) {
     .slice()
     .sort((a, b) => distOf(a.seat) - distOf(b.seat));
 
-  others.forEach((p, i) => {
-    const node = playerCardNode(v, p, { labels, turnSeat, seatMe });
-    (i % 2 === 0 ? right : left).appendChild(node);
+  const plan = RING_PLAN[others.length] || [];
+  // 观战者没有自己的座位：环形席位只当「谁坐哪」的位置标记，
+  // 数值明细交给下方那张观战视角表，两边不重复列同一批数字
+  ring.classList.toggle('is-spectator', !!(v.me && v.me.isSpectator));
+  const colOf = { l: 'zl-seat-left', t: 'zl-seat-top', r: 'zl-seat-right' };
+  const cols = {};
+  // 只建有人的那一侧：空容器会白白吃掉 172px 的列宽，州郡面板就被挤窄了
+  plan.forEach((where) => {
+    const cls = colOf[where];
+    if (cols[cls]) return;
+    const box = el('div', cls);
+    ring.appendChild(box);
+    cols[cls] = box;
   });
 
-  if (!others.length) {
-    left.appendChild(el('p', 'zl-empty', v.phase === 'lobby' ? '等待诸侯入座…' : '暂无对手'));
-  }
+  others.forEach((p, i) => {
+    const node = playerCardNode(v, p, { labels, turnSeat, seatMe });
+    node.classList.add('zl-seat');
+    const where = plan[i] || 't';
+    node.dataset.slot = where;
+    cols[colOf[where]].appendChild(node);
+  });
 
   // 自己的座位卡不重复摆：信息集中在中央行动台
 }
@@ -1084,12 +1102,22 @@ function playerCardNode(v, p, opts) {
     node.appendChild(tag);
   }
 
+  // 座位卡的数值排成一行六格：字号已经很小，再用「神器/手牌」这种两字标签
+  // 就会被挤没。标签统一收成一字，全称放 title 里。
   const stats = el('div', 'zl-player-stats');
-  stats.appendChild(stat('grain', '粮', p.grain));  stats.appendChild(stat('city', '城', `${num(p.zhouCount)} 座`));
-  stats.appendChild(stat('score', '分', num(p.zhouValue)));
-  stats.appendChild(stat('relic', '神器', p.artifacts));
-  stats.appendChild(stat('hand', '手牌', p.handCount));
-  stats.appendChild(stat('mote', '计谋', p.moCount));
+  const statDefs = [
+    ['grain', '粮', '粮草', p.grain],
+    ['city', '城', '已占州郡座数', num(p.zhouCount)],
+    ['score', '分', '已占州郡分值', num(p.zhouValue)],
+    ['relic', '器', '神器', p.artifacts],
+    ['hand', '牌', '手牌张数', p.handCount],
+    ['mote', '谋', '计谋张数', p.moCount],
+  ];
+  statDefs.forEach(([icon, label, full, val]) => {
+    const s2 = stat(icon, label, val);
+    s2.title = full;
+    stats.appendChild(s2);
+  });
   node.appendChild(stats);
 
   const fieldBox = el('div', 'zl-player-field');
@@ -2488,8 +2516,11 @@ function renderLobbyActions(bar, v) {
 
   if (v.meta && Array.isArray(v.meta.rules) && v.meta.rules.length) {
     bar.appendChild(el('div', 'zl-action-hr'));
-    const ul = el('ul', 'zl-log');
-    ul.style.maxHeight = 'none';
+    // 大厅的规则清单：十条要诀全列出来会把操作条顶到半屏高，
+    // 给它一个固定高的滚动框，想看的人自己滚
+    const ul = el('ul', 'zl-log zl-rule-brief');
+    ul.style.maxHeight = '5.4rem';
+    ul.style.overflowY = 'auto';
     ul.style.flexDirection = 'column';
     v.meta.rules.forEach((r) => ul.appendChild(el('li', '', r)));
     bar.appendChild(ul);

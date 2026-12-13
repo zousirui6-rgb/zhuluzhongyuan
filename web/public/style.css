@@ -334,14 +334,17 @@ button{ font-family:inherit; }
 /* 三国杀 OL 式环形牌桌：州郡居中偏上，我的行动居中偏下，诸侯分坐左右两列，
    战报独占最右一列（跟牌桌等高，越打越长就往右铺），底部只留议事输入条。 */
 
+/* 环形牌桌（v5.19）：诸侯坐成上 / 左 / 右三面把州郡围起来，我的行动在正下方，
+   战报独占最右一列。棋子围坐的感觉靠 grid 槽位做，不靠绝对定位去猜像素。 */
+
 .zl-layout{
   flex:1; min-height:0;
   display:grid;
-  grid-template-columns:200px minmax(0,1fr) 200px 252px;
+  grid-template-columns:minmax(0,1fr) 252px;
   grid-template-rows:minmax(0,1fr) auto;
   grid-template-areas:
-    "left center right log"
-    "chat chat   chat  chat";
+    "center log"
+    "chat   chat";
   gap:.7rem .75rem;
   padding:.7rem clamp(.5rem,1.2vw,1rem) .8rem;
   overflow:hidden;
@@ -1994,7 +1997,7 @@ body.is-zoomed{ overflow:hidden; }
 
 /* 中屏：四列收窄，左右诸侯卡改紧凑排版，牌桌仍然是「州郡居中」的环形 */
 @media (max-width:1280px){
-  .zl-layout{ grid-template-columns:180px minmax(0,1fr) 180px 226px; gap:.55rem; }
+  .zl-layout{ grid-template-columns:minmax(0,1fr) 226px; gap:.55rem; }
   .zl-player{ padding:.5rem .55rem .55rem .65rem; }
   .zl-player-name{ font-size:.92rem; }
   .zl-player-stats{ font-size:.72rem; gap:.2rem .25rem; }
@@ -2035,10 +2038,8 @@ body.is-zoomed{ overflow:hidden; }
     grid-template-columns:minmax(0,1fr) 216px;
     grid-template-areas:
       "center log"
-      "left   log"
-      "right  log"
       "chat   chat";
-    grid-template-rows:auto auto auto auto;
+    grid-template-rows:auto auto;
     overflow:visible;
   }
   .zl-center{ min-height:auto; overflow:visible; }
@@ -2113,8 +2114,8 @@ body.is-zoomed{ overflow:hidden; }
   /* 手机竖屏：主区过窄，改回单列堆叠，战报回到最下方 */
   .zl-layout{
     grid-template-columns:minmax(0,1fr);
-    grid-template-areas:"center" "left" "right" "log" "chat";
-    grid-template-rows:auto auto auto minmax(0,220px) auto;
+    grid-template-areas:"center" "log" "chat";
+    grid-template-rows:auto minmax(0,220px) auto;
   }
   .zl-log-col{
     position:static; height:auto; max-height:none; align-self:stretch;
@@ -2192,4 +2193,358 @@ body.is-zoomed{ overflow:hidden; }
   .zl-tut-coach h3{ font-size:.95rem; margin:.06rem 0 .12rem; }
   .zl-tut-text{ font-size:.8rem; line-height:1.45; }
   .zl-tut-hint{ display:none; }
+}
+
+/* ==========================================================================
+   v5.19 · 环绕牌桌 + 深色控件
+   两张皮：牌桌还是宣纸（浅），所有「控件」（诸侯卡、我的行动台、操作条）
+   改成深墨。这样视线先落在桌上的牌，再看控件，不会糊成一片米黄。
+   ========================================================================== */
+
+:root{
+  --panel:#241d15;        /* 深墨底 */
+  --panel-hi:#2f2619;     /* 深墨提亮一档 */
+  --panel-line:#514434;   /* 深底上的描边 */
+  --panel-text:#f3e9d6;   /* 深底正文 */
+  --panel-text-2:#bfab8c; /* 深底次要文字 */
+  --panel-gold:#e2b573;   /* 深底强调 */
+}
+
+/* ---------------------------------------------------------------- 环形网格 */
+
+.zl-table{
+  display:grid;
+  /* 三列：左席 / 中间（上排席位 + 州郡）/ 右席。没人坐的边列宽度塌成 0 */
+  grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:auto auto;
+  gap:.5rem .6rem;
+  align-items:start;
+}
+/* 席位容器不占位，它的三个分区直接当牌桌的格子用 */
+.zl-seat-ring{ display:contents; }
+
+.zl-seat-top{
+  grid-column:2; grid-row:1;
+  display:flex; gap:.5rem; justify-content:center; align-items:stretch;
+  min-width:0;
+}
+.zl-seat-left{
+  grid-column:1; grid-row:1 / span 2; align-self:center;
+  display:flex; flex-direction:column; gap:.5rem; width:176px;
+  margin-right:.3rem;
+}
+.zl-seat-right{
+  grid-column:3; grid-row:1 / span 2; align-self:center;
+  display:flex; flex-direction:column; gap:.5rem; width:176px;
+  margin-left:.3rem;
+}
+.zl-table > .zl-zhou-panel{ grid-column:2; grid-row:2; align-self:stretch; }
+
+/* 上排席位均分中间那一行，但不许瘦成纸条（6 人内最多 3 张，300px 封顶） */
+.zl-seat-top > .zl-seat{ flex:1 1 0; min-width:0; max-width:300px; }
+/* 观战席：只留名字、座次、主公技，数值交给下方观战视角表 */
+.zl-seat-ring.is-spectator .zl-player-stats,
+.zl-seat-ring.is-spectator .zl-player-field,
+.zl-seat-ring.is-spectator .zl-player-zhous{ display:none; }
+.zl-seat-ring.is-spectator .zl-player{ padding-bottom:.42rem; }
+
+/* 两侧固定 172px，一行塞六项会挤成一串，改回三列两行 */
+.zl-seat-left .zl-player-stats,
+.zl-seat-right .zl-player-stats{
+  grid-template-columns:repeat(3, minmax(0,1fr));
+  gap:.14rem .18rem;
+}
+.zl-seat-left .zl-stat,
+.zl-seat-right .zl-stat{ padding:.03em .2em; }
+
+/* ---------------------------------------------------------------- 诸侯卡（深墨） */
+
+.zl-player{
+  padding:.5rem .55rem .55rem .65rem;
+  border:1px solid var(--panel-line);
+  border-left:4px solid var(--seat, #8a7663);
+  border-radius:12px;
+  background:linear-gradient(180deg, #2f2619, #1f1911);
+  box-shadow:0 10px 22px -16px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,238,205,.1);
+  color:var(--panel-text);
+}
+/* 城墙垛口是浅色皮肤的拟物，压在深底上会显得脏，去掉 */
+.zl-player::after{ display:none; }
+.zl-pennant{ display:none; }
+
+.zl-player.is-turn{
+  background:linear-gradient(180deg, #43301a, #2b1e10);
+  border-color:#e08a3c;
+  border-top-color:#e08a3c;
+  box-shadow:0 0 0 2px rgba(224,138,60,.26), 0 14px 28px -18px rgba(0,0,0,.95);
+  transform:translateY(-2px);
+}
+.zl-player.is-turn::before{ z-index:2; }
+
+.zl-player-name{ color:var(--panel-text); font-size:.95rem; }
+.zl-player-seat{ background:var(--seat, var(--ink-3)); color:#fff; }
+
+.zl-player .zl-stat{
+  background:rgba(255,236,205,.055);
+  border-color:rgba(255,236,205,.13);
+  color:var(--panel-text-2);
+}
+.zl-player .zl-stat b{ color:var(--panel-text); }
+.zl-player .zl-field-empty{ color:var(--panel-text-2); }
+
+/* 深底上的小签：不用浅底，改成半透明的一层，颜色只用来区分含义 */
+.zl-player .zl-hero-tag{
+  background:rgba(226,181,115,.16); color:var(--panel-gold);
+  border-color:rgba(226,181,115,.34);
+}
+.zl-player .zl-collect-tag{
+  background:rgba(155,110,220,.16); color:#c9b0ee;
+  border-color:rgba(155,110,220,.34);
+}
+.zl-player .zl-first-tag{
+  background:rgba(224,138,60,.2); color:#ffce9c;
+  border-color:rgba(224,138,60,.4);
+}
+.zl-player .zl-ai-tag{
+  background:rgba(255,236,205,.12); color:var(--panel-text-2);
+  border-color:rgba(255,236,205,.2);
+}
+.zl-player .zl-player-me-tag{
+  background:rgba(194,65,12,.28); color:#ffcdb1;
+}
+.zl-player .zl-zhou-chip{
+  background:rgba(23,104,95,.28); color:#8fe0d2;
+  border-color:rgba(23,104,95,.55);
+}
+.zl-player .zl-mini-card{
+  box-shadow:0 1px 3px rgba(0,0,0,.5);
+}
+
+/* 席位搬到上排后，高度是从州郡手里抢来的：数值改三列两行、
+   空面前区不占位，一张卡从 ~150px 收到 ~104px，州郡才不会被压成小图 */
+.zl-seat .zl-player-stats{
+  grid-template-columns:repeat(6, minmax(0,1fr));
+  gap:0 .2rem;
+  margin-top:.38rem;
+}
+/* 主公技挂到右上角，不占一整行高度 */
+.zl-seat .zl-hero-tag{
+  position:absolute; top:.42rem; right:.5rem;
+  margin:0; max-width:46%;
+  font-size:.64rem; line-height:1.5;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.zl-seat .zl-player-head{ padding-right:2.4rem; }
+.zl-seat .zl-stat{ padding:.04em .24em; gap:.12em; }
+/* 六项挤在一行：图标在 40px 宽的格子里只是噪声，字本身够认 */
+.zl-seat .zl-stat .zl-ico,
+.zl-seat .zl-stat svg{ display:none; }
+.zl-seat .zl-stat-label{ color:var(--panel-text-2); font-size:.92em; letter-spacing:0; }
+.zl-seat .zl-stat b{ font-size:.86rem; }
+.zl-seat .zl-player-field{ min-height:0; margin-top:.3rem; }
+.zl-seat .zl-player-field:empty{ display:none; }
+.zl-seat .zl-field-empty{ font-size:.66rem; }
+
+/* ---------------------------------------------------------------- 我的行动台（深墨） */
+
+.zl-me-panel{
+  background:linear-gradient(180deg, #2b2216, #1d1710);
+  border:1px solid var(--panel-line);
+  border-radius:14px;
+  /* 环绕布局把诸侯搬到州郡上方后，这一块得让出高度，州郡才用得上 138px 的大卡。
+     不写死最小高度：内容（一行面前区牌 + 标签）决定下限，剩下的空间它再拉伸吃掉。 */
+  flex:1 1 auto;
+  min-height:146px;
+  box-shadow:0 14px 30px -22px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,238,205,.08);
+  color:var(--panel-text);
+}
+.zl-me-head{ border-bottom-color:rgba(243,233,214,.16); }
+.zl-me-title{ color:var(--panel-text); }
+.zl-me-seat{
+  background:rgba(226,181,115,.2); color:var(--panel-gold);
+  border-color:rgba(226,181,115,.42);
+}
+.zl-me-meta{ color:var(--panel-text-2); }
+.zl-me-body .zl-mini-label,
+.zl-mini-label{ color:var(--panel-text-2); }
+/* 标签是 sticky 的，底色必须跟着换成深墨，否则滚起来是一道白条 */
+.zl-cell > .zl-mini-label{
+  background:linear-gradient(180deg, #2b2216, #241d15);
+  border-radius:0 0 6px 6px;
+}
+.zl-field-row:empty::after{
+  color:var(--panel-text-2);
+}
+/* 空面前区画成一块「待摆牌」的虚线阵地：否则深色格子里一大块空白很难看 */
+.zl-me-body .zl-field-row:empty{
+  min-height:64px;
+  border:1px dashed rgba(255,236,205,.16);
+  border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  background:repeating-linear-gradient(45deg, rgba(255,236,205,.021) 0 6px, transparent 6px 12px);
+}
+.zl-me-body .zl-cell{ border-color:rgba(243,233,214,.1); }
+/* 三格也压成深墨（比面板亮一档）：浅底的三格会把整块面板又拉回米色，
+   深色面板就白改了。卡面是浅色的，正好在深底上「亮」起来。 */
+.zl-me-body .zl-cell{
+  background:
+    repeating-linear-gradient(0deg, rgba(255,236,205,.022) 0 1px, transparent 1px 11px),
+    linear-gradient(180deg, #32281a, #251e14);
+  border-color:rgba(255,236,205,.13);
+  border-left-color:rgba(255,236,205,.22);
+}
+
+/* 面前区/手牌里的卡：深底当桌面，浅色卡面自己会「亮」起来，不加额外描边 */
+.zl-me-panel .zl-card{
+  box-shadow:0 3px 10px -4px rgba(0,0,0,.75);
+}
+
+/* 名将收集条：夹在两块深墨中间，浅底会显得突兀，一起压深 */
+.zl-collect{
+  background:linear-gradient(180deg, #2f2619, #231c13);
+  border:1px solid var(--panel-line);
+  border-radius:12px;
+  color:var(--panel-text-2);
+  box-shadow:0 10px 22px -18px rgba(0,0,0,.9);
+}
+.zl-collect .zl-collect-head{ color:var(--panel-text-2); }
+.zl-collect .zl-collect-chip{
+  font-size:.72rem;
+  color:var(--panel-text-2);
+  background:rgba(255,236,205,.06);
+  border-color:rgba(255,236,205,.14);
+}
+.zl-collect .zl-collect-chip .zl-collect-num{ color:var(--panel-text-2); font-size:.72rem; }
+.zl-collect .zl-collect-chip.is-part{
+  color:var(--panel-text);
+  background:rgba(226,181,115,.16);
+  border-color:rgba(226,181,115,.34);
+}
+.zl-collect .zl-collect-chip.is-part .zl-collect-num{ color:var(--panel-gold); }
+.zl-collect .zl-collect-chip.is-done{
+  color:#e6d7ff;
+  background:rgba(155,110,220,.22);
+  border-color:rgba(155,110,220,.46);
+}
+.zl-collect .zl-collect-chip.is-done .zl-collect-num{ color:#dcc8ff; }
+.zl-collect .zl-collect-tip{ color:var(--panel-text-2); }
+.zl-collect .zl-collect-bar:hover{ background:rgba(255,236,205,.07); }
+.zl-collect .zl-collect-caret{
+  border-top-color:var(--panel-text-2);
+}
+/* 展开的套装面板也一起压深，否则一展开就露出一大块米色 */
+.zl-collect .zl-collect-card{
+  background:rgba(255,236,205,.045);
+  border-color:rgba(255,236,205,.12);
+  color:var(--panel-text);
+}
+.zl-collect .zl-collect-card.is-part{
+  background:rgba(226,181,115,.12);
+  border-color:rgba(226,181,115,.3);
+}
+.zl-collect .zl-collect-card-name,
+.zl-collect .zl-collect-names{ color:var(--panel-text); }
+.zl-collect .zl-collect-person{ color:var(--panel-text-2); }
+.zl-collect .zl-collect-person.is-got{ color:var(--panel-text); }
+.zl-collect .zl-collect-note{ color:var(--panel-text-2); }
+
+/* ---------------------------------------------------------------- 操作条（深墨） */
+
+.zl-actions{
+  background:linear-gradient(180deg, #2b2216, #1d1710);
+  border:1px solid var(--panel-line);
+  border-radius:14px;
+  box-shadow:0 14px 30px -22px rgba(0,0,0,.95);
+  color:var(--panel-text);
+  /* 横排：提示一行、按钮一行挤在同一行里，把「认输」那种尾组也收上来，
+     竖排时它独占一行白白吃掉 40px */
+  flex-direction:row; flex-wrap:wrap; align-items:center;
+  gap:.35rem .45rem;
+  padding:.45rem .8rem;
+  /* 大厅那条「开战须知」是长文字，横排后会把整块操作条顶到半屏高 */
+  max-height:34%;
+}
+.zl-actions .zl-actions-head{ max-height:5.2rem; overflow-y:auto; }
+.zl-actions .zl-rule-brief{ flex:1 1 100%; }
+.zl-actions .zl-action-hr{ flex:1 1 100%; }
+.zl-actions-prompt{ line-height:1.35; }
+.zl-actions-prompt{ flex:1 1 220px; min-width:0; }
+.zl-actions .zl-actions-head{ flex:1 1 100%; justify-content:flex-start; }
+.zl-actions .zl-opts{ flex:1 1 100%; }
+.zl-actions-prompt{ color:var(--panel-text); border-left-color:#e08a3c; }
+.zl-actions-prompt.is-warn{
+  color:#ffb894;
+  border-left-color:#e8663a;
+  background:linear-gradient(90deg, rgba(232,102,58,.16), transparent 70%);
+}
+.zl-actions-head{ color:var(--panel-text-2); }
+
+/* 深底上的按钮：默认透明描边，hover 才提亮；朱红主按钮保持原样 */
+.zl-actions .zl-btn{
+  background:rgba(255,236,205,.055);
+  border-color:rgba(255,236,205,.2);
+  color:var(--panel-text);
+}
+.zl-actions .zl-btn:hover:not(:disabled){
+  background:rgba(255,236,205,.13);
+  border-color:var(--panel-gold);
+  color:#fff8ea;
+}
+.zl-actions .zl-btn-primary{
+  background:linear-gradient(180deg, #d9541a, #b03d10);
+  border-color:#8a2c08;
+  color:#fff3e6;
+}
+.zl-actions .zl-btn-teal{
+  background:linear-gradient(180deg, #17887c, #106b62);
+  border-color:#0b4f48;
+  color:#eafaf7;
+}
+.zl-actions .zl-wait{ color:var(--panel-text-2); }
+/* 起事选项 / 计谋选项本身是浅底药丸，深底上原样保留反而成了焦点，正好 */
+.zl-actions .zl-opt{
+  box-shadow:0 4px 12px -6px rgba(0,0,0,.6);
+}
+/* 预演结论那条：浅粉底在深墨上刺眼，改成深底 + 语义色描边，还是「不行」一眼可见 */
+.zl-actions .zl-verdict{
+  background:rgba(255,236,205,.06);
+  border-color:rgba(255,236,205,.16);
+  color:var(--panel-text);
+  border-left-width:3px;
+}
+.zl-actions .zl-verdict.is-ok{
+  background:rgba(23,104,95,.24);
+  border-color:rgba(23,104,95,.55);
+  border-left-color:#2fbfa8;
+  color:#a8ecdf;
+}
+.zl-actions .zl-verdict.is-bad{
+  background:rgba(194,65,12,.2);
+  border-color:rgba(224,138,60,.42);
+  border-left-color:#e8663a;
+  color:#ffc9a6;
+}
+.zl-actions .zl-verdict.is-idle{ color:var(--panel-text-2); opacity:1; }
+
+/* ---------------------------------------------------------------- 窄屏：环绕退化成横滑 */
+
+@media (max-width:1080px){
+  .zl-table{ display:flex; flex-direction:column; gap:.5rem; }
+  .zl-seat-ring{
+    display:flex; flex-direction:row; gap:.5rem;
+    overflow-x:auto; overflow-y:hidden;
+    padding-bottom:.2rem;
+    scroll-snap-type:x proximity;
+  }
+  .zl-seat-ring > .zl-seat{
+    flex:0 0 186px; scroll-snap-align:start;
+    min-width:0;
+  }
+  /* 横滑的卡只有 186px，六项一行会挤成一串，三列两行 */
+  .zl-seat-ring .zl-player-stats{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .zl-table > .zl-zhou-panel{ order:2; }
+}
+
+@media (max-width:720px){
+  .zl-seat-ring > .zl-seat{ flex:0 0 176px; }
 }

@@ -10,6 +10,7 @@ const BASE = 'http://127.0.0.1:3100';
 const W = Number(process.argv[2] || 1512);
 const H = Number(process.argv[3] || 900);
 const TAG = process.argv[4] || W + 'x' + H;
+const AI_N = Number(process.argv[5] || 3);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
@@ -89,7 +90,7 @@ await evaluate(`(() => {
 })()`);
 if (!(await click('#createBtn'))) throw new Error('点不到建房按钮');
 await sleep(1200);
-for (let i = 0; i < 3; i += 1) { await click('#actionBar .zl-btn', '添加 AI 对手'); await sleep(400); }
+for (let i = 0; i < AI_N; i += 1) { await click('#actionBar .zl-btn', '添加 AI 对手'); await sleep(400); }
 await click('#actionBar .zl-btn', '开始对局');
 await sleep(1800);
 
@@ -180,6 +181,46 @@ if (openedUp) {
 } else {
   log('▶ 起事面板：这局没有可起事的城，跳过');
 }
+
+// 版式体检：谁在吃高度，一眼看清（改布局时天天要用）
+const dims = await evaluate(`(() => {
+  const box = (sel) => {
+    const n = document.querySelector(sel);
+    if (!n) return null;
+    const r = n.getBoundingClientRect();
+    return [Math.round(r.width), Math.round(r.height)];
+  };
+  const scroll = document.querySelector('.zl-center-scroll');
+  const center = document.querySelector('.zl-center');
+  return {
+    tight: center.classList.contains('is-tight'),
+    vp: [innerWidth, innerHeight],
+    table: box('.zl-table'),
+    seat: box('.zl-seat'),
+    seatN: document.querySelectorAll('.zl-seat').length,
+    zhouPanel: box('.zl-zhou-panel'),
+    zhouCard: box('.zl-zhou'),
+    mePanel: box('#mePanel'),
+    actions: box('#actionBar'),
+    scroll: [scroll.clientHeight, scroll.scrollHeight],
+    zhouFont: getComputedStyle(document.querySelector('.zl-zhou-reqline') || document.body).fontSize,
+    statOne: (() => {
+      const n = document.querySelector('.zl-seat .zl-stat');
+      if (!n) return null;
+      const r = n.getBoundingClientRect();
+      const lbl = n.querySelector('.zl-stat-label');
+      const num = n.querySelector('b');
+      return {
+        statW: Math.round(r.width),
+        statText: n.textContent,
+        lbl: lbl && { t: lbl.textContent, w: Math.round(lbl.getBoundingClientRect().width), fs: getComputedStyle(lbl).fontSize, d: getComputedStyle(lbl).display, c: getComputedStyle(lbl).color },
+        num: num && { w: Math.round(num.getBoundingClientRect().width), c: getComputedStyle(num).color },
+        ico: (() => { const i = n.querySelector('.zl-ico, svg'); return i ? getComputedStyle(i).display : 'none-el'; })(),
+      };
+    })(),
+  };
+})()`);
+log('▶ 版式体检：', JSON.stringify(dims));
 
 await shot('p01_牌桌');
 // 中央面板特写

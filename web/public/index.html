@@ -164,10 +164,7 @@
   </header>
 
   <div class="zl-layout">
-    <!-- 左手诸侯 -->
-    <aside class="zl-seat-col zl-seat-col-left" id="seatsLeft"></aside>
-
-    <!-- 中央：州郡偏上，我的行动偏下；操作条钉在最下面，永远够得着 -->
+    <!-- 中央：诸侯环绕州郡，我的行动在下方；操作条钉在最下面，永远够得着 -->
     <main class="zl-center">
       <div class="zl-center-scroll">
       <section class="zl-lobby-seats" id="seatCard">
@@ -175,7 +172,10 @@
         <div id="seatList" class="zl-seat-list"></div>
       </section>
 
-      <section class="zl-zhou-panel">
+      <!-- 环绕牌桌：诸侯分坐上 / 左 / 右三面，州郡居中，像围着一张桌子 -->
+      <section class="zl-table">
+        <div class="zl-seat-ring" id="seatRing"></div>
+        <section class="zl-zhou-panel">
         <div class="zl-panel-head">
           <span class="zl-panel-title">中央州郡</span>
           <span class="zl-round-chip" id="roundInfo"></span>
@@ -183,6 +183,7 @@
         </div>
         <div class="zl-zhou-row" id="zhouRow"></div>
         <div class="zl-panel-foot" id="feltHint"></div>
+        </section>
       </section>
 
       <section class="zl-me-panel" id="mePanel">
@@ -212,9 +213,6 @@
 
       <section class="zl-actions" id="actionBar"></section>
     </main>
-
-    <!-- 右手诸侯 -->
-    <aside class="zl-seat-col zl-seat-col-right" id="seatsRight"></aside>
 
     <!-- 最右：战报（竖排，跟牌桌等高） -->
     <aside class="zl-log-col">
